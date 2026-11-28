@@ -3,7 +3,7 @@
    Az arénaharcot és a céhharcot itt számolja ki a szerver, a telefon csak visszajátssza.
    A harcszabályok lent a játék kódjából vannak kimásolva (generált rész), kézzel ne írd át. */
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-const VERSION = "2026.11.03 19:03";
+const VERSION = "2026.11.28 23:10";
 
 /* ---------- a játék kódjának szerveres helyettesítői ---------- */
 let state = { cid: "\u0000szerver" };          // a szerveren nincs "saját" hős
@@ -138,10 +138,10 @@ function gwHero(cid){ const d=cid===state.cid?state:realData(cid); if(!d||!d.sta
 function gwSide(ch,signCids,leaderSigned){ // real members who signed up + every bot member of that guild
   const L=ch===state.cid?state:realData(ch), g=L&&L.guild; const out=[];
   const cids=[...new Set(signCids)].filter(c=>memberWait(c,ch,gwAt||now())===0); for(const c of cids){ const f=gwHero(c); if(f) out.push(f); }
-  if(g) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,Math.max(1,(L.level||1)+(m.off||0)),.95,m.cls); f.artKey=m.cls; out.push(f); }
+  if(g) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,(m.lvl||Math.max(1,(L.level||1)+(m.off||0))),.95,m.cls); f.artKey=m.cls; out.push(f); }
   const boost=1+.02*(((g||{}).upg||{}).fegyver||0); out.forEach(f=>{ f.wMin=Math.round(f.wMin*boost); f.wMax=Math.round(f.wMax*boost); });
   return out.sort((a,b)=>a.level-b.level); }
-function gwBots(bot){ return Array.from({length:bot.size},()=>{ const c=pick(Object.keys(CLASSES)), f=genFighter(`${pick(EPI)} ${pick(FIRST)}`,Math.max(1,bot.lvl+bot.off+rand(-2,1)),.95,c); f.artKey=c; return f; }).sort((a,b)=>a.level-b.level); }
+function gwBots(bot){ return Array.from({length:bot.size},()=>{ const c=pick(Object.keys(CLASSES)), f=genFighter(`${pick(EPI)} ${pick(FIRST)}`,Math.max(1,bot.lvl+bot.off),.95,c); f.artKey=c; return f; }).sort((a,b)=>a.level-b.level); }
 function gwRelay(A,D){ const duels=[]; if(!A.length||!D.length) return duels; let i=0,j=0,ha=A[0].hp,hb=D[0].hp;
   while(i<A.length&&j<D.length){ const a=A[i], b=D[j], r=simulate({...a,hp:ha,maxHp:a.hp},{...b,hp:hb,maxHp:b.hp}), last=r.log[r.log.length-1]||{hA:ha,hB:hb};
     const ea=r.win?Math.max(1,last.hA):0, eb=r.win?0:Math.max(1,last.hB); duels.push({a,b,win:r.win,aFrom:ha,aTo:ea,bFrom:hb,bTo:eb,res:r});
