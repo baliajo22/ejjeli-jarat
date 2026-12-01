@@ -3,7 +3,7 @@
    Az arénaharcot és a céhharcot itt számolja ki a szerver, a telefon csak visszajátssza.
    A harcszabályok lent a játék kódjából vannak kimásolva (generált rész), kézzel ne írd át. */
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-const VERSION = "2026.11.28 23:10";
+const VERSION = "2026.12.01 14:00";
 
 /* ---------- a játék kódjának szerveres helyettesítői ---------- */
 let state = { cid: "\u0000szerver" };          // a szerveren nincs "saját" hős
@@ -135,10 +135,11 @@ function withSeed(seed,fn){ const r=Math.random; Math.random=mulberry(seed); try
 const gwSeed=w=>{ const s=String(w.id); let h=2166136261; for(let i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619); } return h>>>0; };
 function gwSnap(f){ const {art,...o}=f; return JSON.parse(JSON.stringify(o)); }
 function gwHero(cid){ const d=cid===state.cid?state:realData(cid); if(!d||!d.stats) return null; const f=heroFighter(d); f.name=d.name; f.cid=cid; f.artKey=d.cls+':'+(sexLook(d)||'m'); return f; }
+function guildBotLvl(L){ const g=L&&L.guild; let lo=(L&&L.level)||1; if(g) for(const m of g.members) if(m.real){ const d=realData(m.cid), l=d&&d.level?d.level:(m.lvl||0); if(l>0&&l<lo) lo=l; } return Math.max(1,lo); }
 function gwSide(ch,signCids,leaderSigned){ // real members who signed up + every bot member of that guild
   const L=ch===state.cid?state:realData(ch), g=L&&L.guild; const out=[];
   const cids=[...new Set(signCids)].filter(c=>memberWait(c,ch,gwAt||now())===0); for(const c of cids){ const f=gwHero(c); if(f) out.push(f); }
-  if(g) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,(m.lvl||Math.max(1,(L.level||1)+(m.off||0))),.95,m.cls); f.artKey=m.cls; out.push(f); }
+  if(g) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,guildBotLvl(L),.95,m.cls); f.artKey=m.cls; out.push(f); }
   const boost=1+.02*(((g||{}).upg||{}).fegyver||0); out.forEach(f=>{ f.wMin=Math.round(f.wMin*boost); f.wMax=Math.round(f.wMax*boost); });
   return out.sort((a,b)=>a.level-b.level); }
 function gwBots(bot){ return Array.from({length:bot.size},()=>{ const c=pick(Object.keys(CLASSES)), f=genFighter(`${pick(EPI)} ${pick(FIRST)}`,Math.max(1,bot.lvl+bot.off),.95,c); f.artKey=c; return f; }).sort((a,b)=>a.level-b.level); }
@@ -217,6 +218,10 @@ async function gwar(user, b) {
   const ids = [...new Set([w.atk_ch, w.def_ch, ...(S || []).map((s) => s.char_id)].filter(Boolean))];
   CHARS = {};
   for (const r of await loadChars(ids)) if (!r.suspect && r.data) CHARS[r.id] = toChar(r);
+  // a gépi tagok szintjéhez kell a céhek összes valódi tagjának szintje is
+  const more = [];
+  for (const ch of [w.atk_ch, w.def_ch]) { const g = ch && CHARS[ch] && CHARS[ch].guild; if (g && Array.isArray(g.members)) for (const m of g.members) if (m.real && m.cid && !CHARS[m.cid]) more.push(String(m.cid)); }
+  if (more.length) for (const r of await loadChars([...new Set(more)])) if (r.data && !CHARS[r.id]) CHARS[r.id] = toChar(r);
   const W = { id: w.id, atk: { ch: w.atk_ch }, def: { ch: w.def_ch, bot: w.def_bot || null }, starts: Date.parse(w.starts_at),
     signups: (S || []).map((s) => ({ cid: s.char_id, side: s.side })) };
   const result = resolveWar(W);
