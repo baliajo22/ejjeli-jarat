@@ -1746,6 +1746,8 @@ main.wrap>.deep-grid{column-span:all;-webkit-column-span:all;display:grid;gap:14
 .pog-ic .spk{animation:pogspk 2.6s ease-in-out infinite;transform-origin:19px 5px}
 @keyframes pogspk{0%,100%{opacity:1;transform:scale(1)}50%{opacity:.55;transform:scale(.7)}}
 @media (prefers-reduced-motion:reduce){.pog-ic .spk{animation:none}}
+
+.lad-guild{color:#cdb2ff;font-weight:700}
 </style>
 </head>
 <body>
@@ -4541,7 +4543,7 @@ function renderRealLadder(){
   const L=realPlayers(), left=Math.max(0,state.arenaReadyAt-now());
   let html=`<section class="scene"><span class="label">${ic('trophy')}Népliget · eredményjelző tábla</span><h2>A város legjobbjai</h2><p>${REAL_NOTE}</p></section><section class="card"><div class="row between" style="margin-bottom:8px"><span class="label">${ic('trophy')}Ranglétra</span><span class="note">${L.length} játékos</span></div><div class="ladder">`;
   if(!L.length) html+=`<p class="muted">Betöltés…</p>`;
-  L.forEach((p,i)=>{ html+=`<div class="lad-row rl-row ${p.me?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${p.key}"><span class="lad-rank r${i<3?i+1:0}">${i+1}</span><span class="lad-pw">${portrait(artOf(p.cls,sexLook(p),p.name),frc(p.key,'lad-port'))}${petIc(p.key)}</span><span class="lad-name"><span class="lad-nm">${esc(p.name)}${founderBadge(p.founder||(p.data&&p.data.founder)||(p.me&&state.founder)?{founder:1}:null,true)}${p.me?' <em>te</em>':''}</span><small class="note">${p.level}. szint · ${CLASSES[p.cls]?CLASSES[p.cls].name:''}</small></span><span class="lad-lvl mono">${fmt(p.score)} <small>${REAL_SCORE_LABEL}</small></span>${p.me?'':`<button class="btn small ${left?'pog-btn':'primary'}" data-act="${p.pduel?'pduel':'duel'}" data-id="${p.pduel||p.duel}" ${left?`data-pog="1" ${(state.pog||0)<1?'disabled':''}`:''}>${left?pogIc()+'1':ic('fight')}</button>`}</div>`; });
+  L.forEach((p,i)=>{ html+=`<div class="lad-row rl-row ${p.me?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${p.key}"><span class="lad-rank r${i<3?i+1:0}">${i+1}</span><span class="lad-pw">${portrait(artOf(p.cls,sexLook(p),p.name),frc(p.key,'lad-port'))}${petIc(p.key)}</span><span class="lad-name"><span class="lad-nm">${esc(p.name)}${founderBadge(p.founder||(p.data&&p.data.founder)||(p.me&&state.founder)?{founder:1}:null,true)}${p.me?' <em>te</em>':''}</span><small class="note">${p.level}. szint${pGuildName(p)?` · <span class="lad-guild" translate="no">${esc(pGuildName(p))}</span>`:''}</small></span><span class="lad-lvl mono">${fmt(p.score)} <small>${REAL_SCORE_LABEL}</small></span>${p.me?'':`<button class="btn small ${left?'pog-btn':'primary'}" data-act="${p.pduel?'pduel':'duel'}" data-id="${p.pduel||p.duel}" ${left?`data-pog="1" ${(state.pog||0)<1?'disabled':''}`:''}>${left?pogIc()+'1':ic('fight')}</button>`}</div>`; });
   return html+`</div></section>`;
 }
 /* ================= leaderboard: players and guilds, with search ================= */
@@ -4557,12 +4559,14 @@ function rankGuilds(){ if(!state) return [];
   return out.sort((a,b)=>b.honor-a.honor||b.size-a.size||a.name.localeCompare(b.name,'hu')); }
 function rangSearchRemote(){}   // the online build also asks the server
 const RANG_EMPTY_P='Még nincs más játékos.', RANG_EMPTY_G='Még nincs játékos által vezetett céh. Alapíts egyet a Céh fülön!';
+// a ranglistán a szint mellett a céh neve látszik (a kaszt helyett)
+function pGuildName(p){ const d=p.me?state:(p.data||(typeof realData==='function'&&p.cid?realData(p.cid):null)); return d?(d.guild&&d.guild.name)||(d.memberOf&&d.memberOf.name)||'':''; }
 function rangPlayerRows(){ const L=realPlayers(), q=fold(RANG.q).trim(), left=Math.max(0,state.arenaReadyAt-now());
-  const hit=L.map((p,i)=>({p,i})).filter(({p})=>!q||fold(p.name).includes(q)||fold(CLASSES[p.cls]?CLASSES[p.cls].name:'').includes(q));
+  const hit=L.map((p,i)=>({p,i})).filter(({p})=>!q||fold(p.name).includes(q)||fold(pGuildName(p)).includes(q)||fold(CLASSES[p.cls]?CLASSES[p.cls].name:'').includes(q));
   if(!L.length) return `<p class="muted">Betöltés…</p>`;
   if(!hit.length) return `<p class="muted rang-none">Nincs „${esc(RANG.q)}” nevű játékos.</p>`;
   const show=q?hit.slice(0,40):hit.filter(({p,i})=>i<100||(p.rank&&p.rank>150)||p.me); let prev=0;
-  return show.map(({p,i})=>{ const rk=p.rank||i+1, gap=prev&&rk-prev>1?`<div class="lad-gap">···</div>`:''; prev=rk; return gap+`<div class="lad-row rl-row ${p.me?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${p.key}"><span class="lad-rank r${rk<4?rk:0}">${rk}</span><span class="lad-pw">${portrait(artOf(p.cls,sexLook(p),p.name),frc(p.key,'lad-port'))}${petIc(p.key)}</span><span class="lad-name"><span class="lad-nm">${esc(p.name)}${founderBadge(p.founder||(p.data&&p.data.founder)||(p.me&&state.founder)?{founder:1}:null,true)}${p.me?' <em>te</em>':''}</span><small class="note">${p.level}. szint · ${CLASSES[p.cls]?CLASSES[p.cls].name:''}</small></span><span class="lad-lvl mono">${fmt(p.score)} <small>${REAL_SCORE_LABEL}</small></span>${p.me?'':`<button class="btn small ${left?'pog-btn':'primary'}" data-act="${p.pduel?'pduel':'duel'}" data-id="${p.pduel||p.duel}" ${left?`data-pog="1" ${(state.pog||0)<1?'disabled':''}`:''} aria-label="Kihívás">${left?pogIc()+'1':ic('fight')}</button>`}</div>`; }).join(''); }
+  return show.map(({p,i})=>{ const rk=p.rank||i+1, gap=prev&&rk-prev>1?`<div class="lad-gap">···</div>`:''; prev=rk; return gap+`<div class="lad-row rl-row ${p.me?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${p.key}"><span class="lad-rank r${rk<4?rk:0}">${rk}</span><span class="lad-pw">${portrait(artOf(p.cls,sexLook(p),p.name),frc(p.key,'lad-port'))}${petIc(p.key)}</span><span class="lad-name"><span class="lad-nm">${esc(p.name)}${founderBadge(p.founder||(p.data&&p.data.founder)||(p.me&&state.founder)?{founder:1}:null,true)}${p.me?' <em>te</em>':''}</span><small class="note">${p.level}. szint${pGuildName(p)?` · <span class="lad-guild" translate="no">${esc(pGuildName(p))}</span>`:''}</small></span><span class="lad-lvl mono">${fmt(p.score)} <small>${REAL_SCORE_LABEL}</small></span>${p.me?'':`<button class="btn small ${left?'pog-btn':'primary'}" data-act="${p.pduel?'pduel':'duel'}" data-id="${p.pduel||p.duel}" ${left?`data-pog="1" ${(state.pog||0)<1?'disabled':''}`:''} aria-label="Kihívás">${left?pogIc()+'1':ic('fight')}</button>`}</div>`; }).join(''); }
 function rangGuildRows(){ const G=rankGuilds(), q=fold(RANG.q).trim();
   const hit=G.map((g,i)=>({g,i})).filter(({g})=>!q||fold(g.name).includes(q)||fold(g.leader).includes(q));
   if(!G.length) return `<p class="muted">${RANG_EMPTY_G}</p>`;
