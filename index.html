@@ -4534,7 +4534,7 @@ function arenaBar(){ return `<div class="mg-bar" role="tablist">${[['arena','ArÃ
 /* real players only: offline these are your own heroes on this device (the online build replaces this) */
 function realPlayers(){
   if(!ONLINE.playersAt||now()-ONLINE.playersAt>20000) setTimeout(loadPlayers,0);
-  const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder)};
+  const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder),cid:p.id,data:p.data};
     if(p.id===state.cid) return {...base,key:'me',sex:sexLook(state),name:state.name,level:state.level,score:ONLINE.myRating??p.rating,me:true};
     if(p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
     return {...base,key:'p-'+p.id,pduel:p.id}; });
