@@ -1760,6 +1760,16 @@ html.winter .tabs .in{-webkit-backdrop-filter:none;backdrop-filter:none}
 
 /* teljesítmény: a listák kis portréin a keret nem pulzál (a sok egyszerre animált szűrő miatt akadt a görgetés); a nagy karakterképen és a keretboltban marad az animáció */
 .lad-row .port.fr::before,.lad-row .port.fr::after,.gw-sg .port.fr::before,.gw-sg .port.fr::after,.opp .port.fr::before,.opp .port.fr::after,.rl-row .port.fr::after{animation:none!important}
+
+/* teljesítmény: a listák kis portréi kicsinyített keretképet kapnak (512 px helyett 160 px) */
+.lad-row .port.fr.fr-arany::after,.gw-sg .port.fr.fr-arany::after,.opp .port.fr.fr-arany::after{background:url(keret/arany_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-fagy::after,.gw-sg .port.fr.fr-fagy::after,.opp .port.fr.fr-fagy::after{background:url(keret/fagy_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-kiraly::after,.gw-sg .port.fr.fr-kiraly::after,.opp .port.fr.fr-kiraly::after{background:url(keret/kiraly_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-neon::after,.gw-sg .port.fr.fr-neon::after,.opp .port.fr.fr-neon::after{background:url(keret/neon_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-panel::after,.gw-sg .port.fr.fr-panel::after,.opp .port.fr.fr-panel::after{background:url(keret/panel_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-tuz::after,.gw-sg .port.fr.fr-tuz::after,.opp .port.fr.fr-tuz::after{background:url(keret/tuz_s.webp) center/100% 100% no-repeat}
+.lad-row .port.fr.fr-villamos::after,.gw-sg .port.fr.fr-villamos::after,.opp .port.fr.fr-villamos::after{background:url(keret/villamos_s.webp) center/100% 100% no-repeat}
+.lad-row{contain:layout paint}
 </style>
 </head>
 <body>
@@ -4533,7 +4543,7 @@ let arenaTab='arena';
 function arenaBar(){ return `<div class="mg-bar" role="tablist">${[['arena','Aréna','fight'],['rang','Ranglétra','trophy'],['boss','Főgonosz','fame']].map(([k,l,i])=>`<button class="mg-chip ${arenaTab===k?'on':''}" role="tab" data-act="arenatab" data-t="${k}" aria-selected="${arenaTab===k}"><span class="mg-ic">${ic(i)}</span>${l}${k==='boss'&&bossReady()?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`; }
 /* real players only: offline these are your own heroes on this device (the online build replaces this) */
 function realPlayers(){
-  if(!ONLINE.playersAt||now()-ONLINE.playersAt>20000) setTimeout(loadPlayers,0);
+  if(!ONLINE.playersAt||now()-ONLINE.playersAt>(view==='rang'?60000:20000)) setTimeout(loadPlayers,0);
   const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder),cid:p.id,data:p.data};
     if(p.id===state.cid) return {...base,key:'me',sex:sexLook(state),name:state.name,level:state.level,score:ONLINE.myRating??p.rating,me:true};
     if(p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
@@ -5788,7 +5798,8 @@ async function loadPlayers(){
     catch(e){ console.warn('rank window',e); }
     const mine=data.find(p=>state&&p.id===state.cid); if(mine&&mine.suspect&&!ONLINE.susNote){ ONLINE.susNote=true; toast('A szerver szokatlan változást észlelt a hősödnél, ezért egyelőre nem jelenik meg a ranglistán és nem harcolhat az arénában. Ha tévedés, szólj a játék gazdájának.'); }
     ONLINE.all=data.filter(p=>p.data&&p.data.stats&&(!p.suspect||p.user_id===ONLINE.user.id)); { let k=0; ONLINE.all.forEach(p=>{ if(p._top) p.rank=++k; }); } ONLINE.all.forEach(p=>{ p.sex=(p.data.sex||'m')+(p.data.look&&p.data.look<lookCount(p.cls,p.data.sex||'m')?p.data.look:''); }); ONLINE.players=ONLINE.all.filter(p=>p.user_id!==ONLINE.user.id); const me=data.find(p=>state&&p.id===state.cid); ONLINE.myRating=me?me.rating:1000; ONLINE.playersAt=now();
-    if((view==='arena'||view==='ceh')&&!battle) render(); if(view==='rang'&&!battle){ if($('#rsearch')===document.activeElement) rangRefresh(); else render(); } }
+    if((view==='arena'||view==='ceh')&&!battle) render(); if(view==='rang'&&!battle){ const sig=ONLINE.all.map(p=>[p.id,p.rating,p.level,p.data&&p.data.frame,p.data&&((p.data.guild&&p.data.guild.name)||(p.data.memberOf&&p.data.memberOf.name))].join(':')).join('|')+'#'+ONLINE.total;
+      if(!$('#rlist')||!RANG.sig) { RANG.sig=sig; render(); } else if(sig!==RANG.sig){ RANG.sig=sig; const l=$('#rlist'), y=l?l.scrollTop:0, wy=window.scrollY; rangRefresh(); if(l) l.scrollTop=y; window.scrollTo(0,wy); } } }
   catch(e){ ONLINE.playersAt=now(); console.warn(e); } finally{ ONLINE.loadingPlayers=false; }
 }
 async function loadOnlineLogs(announce){
