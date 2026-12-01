@@ -1771,6 +1771,15 @@ html.winter .tabs .in{-webkit-backdrop-filter:none;backdrop-filter:none}
 .lad-row .port.fr.fr-tuz::after,.gw-sg .port.fr.fr-tuz::after,.opp .port.fr.fr-tuz::after{background:url(keret/tuz_s.webp) center/100% 100% no-repeat}
 .lad-row .port.fr.fr-villamos::after,.gw-sg .port.fr.fr-villamos::after,.opp .port.fr.fr-villamos::after{background:url(keret/villamos_s.webp) center/100% 100% no-repeat}
 .lad-row{contain:layout paint}
+
+.gw-det{margin-top:10px;border:1px solid var(--line);border-radius:14px;background:rgba(255,255,255,.03)}
+.gw-det>summary{list-style:none;cursor:pointer;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 12px;font-weight:700}
+.gw-det>summary::-webkit-details-marker{display:none}
+.gw-det>summary::after{content:"▾";margin-left:6px;opacity:.7;transition:transform .2s}
+.gw-det[open]>summary::after{transform:rotate(180deg)}
+.gw-det>.gw-sides{padding:0 10px 10px}
+
+.chip.g-bon{color:#7ee2a0;background:rgba(80,200,120,.12);box-shadow:inset 0 0 0 1px rgba(110,220,150,.35)}
 </style>
 </head>
 <body>
@@ -3667,7 +3676,7 @@ function render(){
   if(view==='terkep') view='karakter';
   { const vk=view+'/'+(view==='bolt'?boltTab:''); if(vk!==BUB_VIEW){ BUB_VIEW=vk; BUB.k=null; } }
   app.innerHTML = renderHud() + `<main class="wrap">${({kocsma:renderKocsma,karakter:renderKarakter,bolt:renderBolt,arena:renderArena,kazamata:renderKazamata,ceh:renderCeh,rang:renderRang,terkep:renderTerkep,lakas:renderLakas})[view]()}</main>` + renderTabs();
-  syncViewBg(); kocsmaCols(); addHelpBtn();
+  syncViewBg(); kocsmaCols(); cehCols(); addHelpBtn();
   if(lvlFx && !battle){ const L=lvlFx; lvlFx=false; showLevelUp(L); }
   tick(true);
   maybeShowLogin();
@@ -4159,7 +4168,19 @@ function kocsmaCols(){ if(!dec1On()||view!=='kocsma'||typeof matchMedia!=='funct
   const bf=C.querySelector('.bf-card'); if(bf) L.appendChild(bf);
   const top=[...M.children].filter(e=>e.matches('.mg-group,figure.banner,.scene')); top.reverse().forEach(e=>M.prepend(e)); const wk=M.querySelector(':scope>.work-card'); if(wk) M.appendChild(wk);
   m.innerHTML=''; m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
-let KOC_W=null; if(typeof window!=='undefined') window.addEventListener('resize',()=>{ const w=matchMedia('(min-width:1200px)').matches; if(KOC_W!==null&&w!==KOC_W&&view==='kocsma'&&!battle) render(); KOC_W=w; });
+// gépen a céh oldala fix oszlopokban: bal = jelenet, közép = céh adatai + fülek (fejlesztésnél a kassza is), jobb = a fül tartalma
+function cehCols(){ if(view!=='ceh'||typeof matchMedia!=='function'||!matchMedia('(min-width:1200px)').matches) return;
+  const m=document.querySelector('main.wrap'); if(!m||m.querySelector('.ceh-cols')) return; const head=m.querySelector(':scope>.g-head-wrap'); if(!head) return;
+  const C=document.createElement('div'); C.className='koc-cols ceh-cols'; const A=document.createElement('div'), B=document.createElement('div'), R=document.createElement('div'); [A,B,R].forEach(x=>{ x.className='kc'; C.appendChild(x); });
+  let phase=0, first=true; const foot=[];
+  for(const e of [...m.children]){ if(e.matches('.fb-mini')){ foot.push(e); continue; }
+    if(e===head){ phase=1; B.appendChild(e); continue; }
+    if(!phase){ A.appendChild(e); continue; }
+    if(e.matches('.seg')){ B.insertBefore(e,head); continue; }
+    if(guildTab==='fejlesztes'&&first){ first=false; B.appendChild(e); continue; }
+    R.appendChild(e); }
+  m.innerHTML=''; m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
+let KOC_W=null; if(typeof window!=='undefined') window.addEventListener('resize',()=>{ const w=matchMedia('(min-width:1200px)').matches; if(KOC_W!==null&&w!==KOC_W&&(view==='kocsma'||view==='ceh')&&!battle) render(); KOC_W=w; });
 
 function fmtTime(ms){ const s=Math.ceil(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
@@ -4719,7 +4740,7 @@ function gDescHtml(g,lead){
   if(lead&&GDESC_EDIT) return `<div class="g-desc edit"><textarea id="gdesc" maxlength="300" rows="3" placeholder="pl. Napi 3 küldetés kötelező. Kincstár +15% pénz, Edzőterem +12% XP. Aktív, magyar céh.">${esc(g.desc||'')}</textarea><div class="row between"><span class="note">Ezt látják azok is, akiket meghívsz.</span><span class="row" style="gap:6px"><button class="btn small" data-act="gdesccancel">Mégse</button><button class="btn small primary" data-act="gdescsave">Mentés</button></span></div></div>`;
   return `<div class="g-desc">${g.desc?`<p>${esc(g.desc)}</p>`:`<p class="muted">${lead?'Még nincs leírás. Írd ide, milyen a céhetek, és mit kaptok a fejlesztésekből.':'A vezető még nem írt leírást.'}</p>`}${lead?`<button class="btn small" data-act="gdescedit">${ic('chat')}${g.desc?'Szerkesztés':'Leírás írása'}</button>`:''}</div>`; }
 function gHead(g,o){ return `<section class="card g-head-wrap"><div class="g-head"><div class="g-emb">${svg(emblemSvg(g.emblem))}</div><div class="g-info"><div class="label">Céhszint ${1+Object.values(g.upg).reduce((a,b)=>a+b,0)}${o.member?' · tag vagy':''}</div><h3>${esc(g.name)}</h3><div class="g-stats">${o.rank?`<span class="with-ic">${ic('trophy','ic-fame')}#${o.rank} / ${o.ladLen}</span>`:''}<span class="with-ic">${ic('user')}${g.members.length+1}${o.cap?'/'+o.cap:''} fő</span><span class="with-ic">${ic('fame','ic-fame')}${g.honor} becsület</span><span class="with-ic">${ic('coin','ic-gold')}${fmt(o.treasury)} Ft${g.pog?` · ${g.pog} pogácsa`:''} kassza</span></div></div></div>
-  <div class="g-bonus">${GUILD_UPG.filter(u=>g.upg[u.id]).map(u=>`<span class="chip">${ic(u.icon)}${u.fx(g.upg[u.id])}</span>`).join('')}${o.view||!raidKills()?'':`<span class="chip raid-chip">${ic('fame')}rajtaütés: +${raidKills()}% Ft és XP</span>`}${!GUILD_UPG.some(u=>g.upg[u.id])&&(o.view||!raidKills())?'<span class="note">Még nincs fejlesztés.</span>':''}</div>${gDescHtml(g,!o.member&&!o.view)}</section>`; }
+  <div class="g-bonus">${GUILD_UPG.filter(u=>g.upg[u.id]).map(u=>`<span class="chip g-bon">${ic(u.icon)}${u.fx(g.upg[u.id])}</span>`).join('')}${o.view||!raidKills()?'':`<span class="chip raid-chip">${ic('fame')}rajtaütés: +${raidKills()}% Ft és XP</span>`}${!GUILD_UPG.some(u=>g.upg[u.id])&&(o.view||!raidKills())?'<span class="note">Még nincs fejlesztés.</span>':''}</div>${gDescHtml(g,!o.member&&!o.view)}</section>`; }
 const G_TABS=[['tagok','Tagok','user'],['harc','Harc','fight'],['boss','Főgonosz','fame'],['fejlesztes','Fejlesztés','refresh'],['chat','Chat','chat']];
 function raidReady(){ if(!state||!guildChannel()||memberWait()>0) return false; return raidDay().used<RAID_FREE||raidClaimable()>0; }
 const gTabs=()=>`<div class="seg seg5" role="tablist">${G_TABS.map(([k,l,i])=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${guildTab===k}" style="position:relative">${ic(i)}<span>${l}</span>${(k==='harc'&&gwAttention())||(k==='boss'&&raidReady())?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`;
@@ -5422,9 +5443,10 @@ function gwRoster(w,side){ const S=(w.signups||[]).filter(s=>s.side===side), ch=
   const list=byLvl([...S.map(s=>[s.level||1,`<span class="gw-sg pl-row ${s.cid===state.cid?'me':''}"${pIns(s.cid)}>${portrait(artOf(s.cls,s.sex,s.name),frc(s.cid))}<span>${esc(s.name)}</span><small class="mono">${s.level}.</small></span>`]),
     ...botM.map(m=>[m.level,`<span class="gw-sg">${portrait(artOf(m.cls,sexLook(m),m.name))}<span>${esc(m.name)}</span><small class="mono">${m.level}.</small></span>`])]);
   return {n,sum,html:`<div class="gw-roster">${list||'<span class="note">Még senki nem jelentkezett.</span>'}${!botM.length&&bots.length?`<span class="gw-sg bots">${ic('user')}<span>+${bots.length} tag</span><small class="mono">~${Math.round(bots.reduce((a,b)=>a+b,0)/bots.length)}.</small></span>`:''}</div>`}; }
+const GW_OPEN=new Set(); if(typeof document!=='undefined') document.addEventListener('toggle',e=>{ const d=e.target; if(d&&d.classList&&d.classList.contains('gw-det')){ const id=d.dataset.w; if(d.open) GW_OPEN.add(id); else GW_OPEN.delete(id); } },true);
 function gwSides(w,mineSide){ const A=gwRoster(w,'a'), D=gwRoster(w,'d'), col=(side,R,name)=>`<div class="gw-col ${side===mineSide?'mine':''}"><div class="gw-col-h"><span class="label">${ic(side==='a'?'fight':'shield')}${side==='a'?'Támadók':'Védők'}</span><span class="note mono">${R.n} fő · Σ ${R.sum}. szint</span></div><div class="gw-col-n">${esc(name)}${side===mineSide?' <em class="me-tag">ti</em>':''}</div>${R.html}</div>`;
   const diff=A.n&&D.n?A.sum-D.sum:0, favA=mineSide==='a'?diff:-diff;
-  return `<div class="gw-sides">${col('a',A,w.atk.name)}${col('d',D,w.def.name)}</div>${A.n&&D.n?`<div class="gw-bal ${favA>0?'up':favA<0?'down':''}">${favA>0?`▲ Ti vagytok erősebbek a szintek alapján (+${favA})`:favA<0?`▼ Ők erősebbek a szintek alapján (${favA})`:'≈ A két oldal szintre egyforma'}</div>`:''}`; }
+  return `<details class="gw-det" data-w="${w.id}" ${GW_OPEN.has(String(w.id))?'open':''}><summary><span class="with-ic">${ic('user')}Kik harcolnak?</span><span class="note mono">${A.n} támadó · ${D.n} védő</span></summary><div class="gw-sides">${col('a',A,w.atk.name)}${col('d',D,w.def.name)}</div></details>${A.n&&D.n?`<div class="gw-bal ${favA>0?'up':favA<0?'down':''}">${favA>0?`▲ Ti vagytok erősebbek a szintek alapján (+${favA})`:favA<0?`▼ Ők erősebbek a szintek alapján (${favA})`:'≈ A két oldal szintre egyforma'}</div>`:''}`; }
 function gwCard(w,side){ const left=w.starts-now(), mine=side==='a', signed=gwSigned(w,side), lead=w.atk.ch===state.cid&&mine, other=mine?w.def:w.atk;
   return `<section class="card gw-card ${mine?'atk':'def'}"><div class="row between"><span class="label">${ic(mine?'fight':'shield')}${mine?'Támadás folyamatban':'Megtámadtak!'}</span><span class="gw-timer mono" data-until="${w.starts}">${fmtHMS(left)}</span></div>
     <div class="gw-vs"><div class="g-emb sm">${svg(emblemSvg((mine?w.atk:w.def).emblem))}</div><div><b>${esc(mine?w.atk.name:w.def.name)}</b><span class="note">${mine?'ti támadtok':'ti védekeztek'}</span></div><span class="vs">VS</span><div><b>${esc(other.name)}</b><span class="note">${mine?'ők védekeznek':'ők támadnak'}</span></div><div class="g-emb sm">${svg(emblemSvg(other.emblem))}</div></div>
