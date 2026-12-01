@@ -1757,6 +1757,9 @@ html::before{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;ba
 #snowfall i{will-change:transform;backface-visibility:hidden}
 #snowfall i:nth-child(2){filter:none}
 html.winter .tabs .in{-webkit-backdrop-filter:none;backdrop-filter:none}
+
+/* teljesítmény: a listák kis portréin a keret nem pulzál (a sok egyszerre animált szűrő miatt akadt a görgetés); a nagy karakterképen és a keretboltban marad az animáció */
+.lad-row .port.fr::before,.lad-row .port.fr::after,.gw-sg .port.fr::before,.gw-sg .port.fr::after,.opp .port.fr::before,.opp .port.fr::after,.rl-row .port.fr::after{animation:none!important}
 </style>
 </head>
 <body>
