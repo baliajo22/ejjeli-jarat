@@ -4141,7 +4141,7 @@ function renderJourney(){
   </section>`;
 }
 function renderKocsma(){
-  if(state.quests&&state.quests.some(q=>q.tc||(!q.cf&&q.dur>60&&state.level<QUEST_CAP_LVL)||q.dur>600)){ state.quests=genQuests(); save(); }   // old 10-20 minute offers -> the new curve
+  if(state.quests&&state.quests.some(q=>q.tc||(!q.cf&&q.dur>60&&state.level<QUEST_CAP_LVL)||q.dur>Math.round(questMaxDur(QUEST_CAP_LVL)*1.06))){ state.quests=genQuests(); save(); }   // old 10-20 minute offers -> the new curve
   if(state.active) return renderJourney();
   let html=`${minigameBar()}${advCard()}${typeof bfCard==='function'?bfCard():''}${typeof seasonNotice==='function'?seasonNotice():''}${banner('kocsma')}<section class="scene"><span class="label">${ic('pin')}Romkocsma · VII. kerület · 23:47</span><h2>Ica a pult mögül int</h2><p>„Megint gyűlnek a bejelentések, drágám. Válassz egyet, de előtte igyál egy kávét.”</p></section>${typeof seasonNotice==='function'&&SB?'':evCard()}${vehicleCard()}`;
   html+=`<section class="stack"><div class="row between"><span class="label">${ic('box')}Bejelentések</span><span class="note with-ic">${ic('coffee','ic-coffee')}Éjfélkor újratöltődik</span></div>`;
