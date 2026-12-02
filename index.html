@@ -6043,7 +6043,7 @@ async function requestUpg(id){ const mg=memberGuild(); if(!mg||!isOfficer()) ret
   if(error) return grErr(error);
   GI.req=(GI.req||[]).concat(data||[{arg:id}]); render(); toast(`Fejlesztés elküldve: ${u.name}. A vezető következő belépésekor teljesül.`); }
 async function leaveGuild(){ const mo=state.memberOf; state.memberOf=null; save(); render(); toast('Kiléptél a céhből.');
-  if(mo){ const {error}=await SB.from('guild_invites').update({status:'left'}).eq('from_char',mo.leaderCid).eq('to_char',state.cid); if(error) console.warn(error); } }
+  if(mo){ const {error}=await SB.from('guild_invites').update({status:'left'}).eq('from_char',mo.leaderCid).eq('to_char',state.cid); if(error) console.warn(error); ONLINE.playersAt=0; } }
 function invitesCard(){ if(!GI.at||now()-GI.at>10000) setTimeout(loadInvites,0);
   const rows=GI.got.filter(r=>r.to_char===state.cid&&r.status==='pending'); if(!rows.length) return '';
   return `<section class="card inv-card"><span class="label">${ic('user')}Céhmeghívók</span>${rows.map(r=>`<div class="opp"><div class="port g-mini">${svg(emblemSvg(EMBLEMS[r.guild_emblem]?r.guild_emblem:Object.keys(EMBLEMS)[0]))}</div><div><div class="item-name">${esc(r.guild_name)}</div><div class="item-stats"><span>Vezető: ${esc(r.leader_name||'')}</span></div></div><div class="row" style="gap:6px"><button class="btn small primary" data-act="ginvyes" data-id="${r.id}">Belépek</button><button class="btn small" data-act="ginvno" data-id="${r.id}">Nem</button></div></div>`).join('')}</section>`; }
@@ -6051,7 +6051,7 @@ async function answerInvite(id,yes){ const r=GI.got.find(x=>String(x.id)===Strin
   if(yes&&(state.guild||state.memberOf)) return toast('Előbb lépj ki a mostani céhedből.');
   const {error}=await SB.from('guild_invites').update({status:yes?'accepted':'declined'}).eq('id',r.id); if(error) return giErr(error);
   r.status=yes?'accepted':'declined';
-  if(yes){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; save(); toast(`Beléptél: ${r.guild_name}. ${r.leader_name||'A vezető'} a következő belépésekor felvesz.`); }
+  if(yes){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; save(); toast(`Beléptél: ${r.guild_name}!`); ONLINE.playersAt=0; setTimeout(loadPlayers,1200); }
   render(); }
 /* a vezető ellenőrzi, hogy a valódi tagok tényleg nála vannak-e még (kilépés, másik céh, vezetőváltás utáni régi meghívók) */
 async function gCleanMembers(g){ const real=g.members.filter(m=>m.real&&m.cid&&m.cid!==state.cid&&now()-(m.since||0)>3*60e3); if(!real.length) return false;
