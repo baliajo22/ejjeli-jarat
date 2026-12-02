@@ -6053,6 +6053,17 @@ async function answerInvite(id,yes){ const r=GI.got.find(x=>String(x.id)===Strin
   r.status=yes?'accepted':'declined';
   if(yes){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; save(); toast(`Beléptél: ${r.guild_name}. ${r.leader_name||'A vezető'} a következő belépésekor felvesz.`); }
   render(); }
+/* a vezető ellenőrzi, hogy a valódi tagok tényleg nála vannak-e még (kilépés, másik céh, vezetőváltás utáni régi meghívók) */
+async function gCleanMembers(g){ const real=g.members.filter(m=>m.real&&m.cid&&m.cid!==state.cid&&now()-(m.since||0)>3*60e3); if(!real.length) return false;
+  const {data,error}=await SB.from('characters').select('id,updated_at,j_mo:data->memberOf,j_g:data->guild->name').in('id',real.map(m=>m.cid)); if(error||!data) return false;
+  const odd=data.filter(r=>{ const m=real.find(x=>x.cid===r.id); if(!m||Date.parse(r.updated_at||0)<(m.since||0)+60e3) return false; return !!r.j_g||!r.j_mo||r.j_mo.leaderCid!==state.cid; });
+  if(!odd.length) return false;
+  const via=[...new Set(odd.filter(r=>!r.j_g&&r.j_mo&&r.j_mo.leaderCid).map(r=>r.j_mo.leaderCid))]; let mv={};
+  if(via.length){ const q=await SB.from('characters').select('id,j_mv:data->guildMoved').in('id',via); if(!q.error) for(const x of q.data||[]) mv[x.id]=x.j_mv&&x.j_mv.to; }
+  const gone=odd.filter(r=>r.j_g||!r.j_mo||mv[r.j_mo.leaderCid]!==state.cid).map(r=>r.id); if(!gone.length) return false;
+  const names=g.members.filter(m=>gone.includes(m.cid)).map(m=>m.name);
+  g.members=g.members.filter(m=>!gone.includes(m.cid)); g.officers=gOfficers(g).filter(c=>!gone.includes(c));
+  toast(names.length===1?`${names[0]} már nincs a céhben, kikerült a tagok közül.`:`${names.length} tag már nincs a céhben, kikerültek a listából.`); return true; }
 async function loadInvites(force){
   if(!SB||!ONLINE.user||!state||GI.busy) return; GI.busy=true;
   try{
@@ -6091,6 +6102,7 @@ async function loadInvites(force){
       else if(r.status==='left'||r.status==='declined'){ if(has){ g.members=g.members.filter(m=>m.cid!==r.to_char); g.officers=gOfficers(g).filter(c=>c!==r.to_char); changed=true; }
         toast(r.status==='left'?`${r.to_name} kilépett a céhből.`:`${r.to_name} nem fogadta el a meghívást.`); await SB.from('guild_invites').delete().eq('id',r.id); }
     }
+    if(g&&(!GI.memChk||now()-GI.memChk>60000)){ GI.memChk=now(); try{ if(await gCleanMembers(g)) changed=true; }catch(e){ console.warn('member check',e); } }
     if(state.memberOf){ const mine=GI.got.find(r=>r.to_char===state.cid&&r.from_char===state.memberOf.leaderCid&&(r.status==='accepted'||r.status==='joined'));
       if(!mine){ toast(`Kikerültél a(z) ${state.memberOf.name} céhből.`); state.memberOf=null; changed=true; } }
     if(changed) save();
