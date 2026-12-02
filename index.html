@@ -3689,7 +3689,7 @@ function doDeep(pay){
   if(state.level<DEEP_LVL) return;
   if(state.active){ toast('Úton vagy egy küldetésen. Előbb fejezd be, utána mehetsz a Mélységbe.'); return; }
   if((state.dungeonReadyAt||0)>now()&&!(pay&&spendPog(1))) return;
-  sfx('down'); const D=deepSt(), f=D.f, x=deepFoe(f), foe=genFighter(x.name,x.level,x.mult,x.cls); foe.hp=Math.round(foe.hp*x.hp); foe.art=ENEMY_ART[x.art];
+  sfx('down'); const D=deepSt(), f=D.f, x=deepFoe(f), foe=withSeed(700000+f,()=>genFighter(x.name,x.level,x.mult,x.cls)); foe.hp=Math.round(foe.hp*x.hp); foe.art=ENEMY_ART[x.art];
   const me=playerFighter(), res=simulate(me,foe); let rw='';
   if(res.win){
     D.f=f+1; D.best=Math.max(D.best||0,f); const g=Math.round(x.gold*(typeof petGold==='function'?petGold():1)), xp=Math.round(x.xp*(typeof petXp==='function'?petXp():1)); state.gold+=g; track('dungeon',1);
@@ -5314,7 +5314,7 @@ function doDungeon(id,pay){
   const d=DUNGEONS.find(x=>x.id===id); if(!d||dungLocked(d)) return;
   const fl=state.dungeons[d.id]||0; if(fl>=10) return;
   if((state.dungeonReadyAt||0)>now()&&!(pay&&spendPog(1))) return;
-  const f=dungeonFoe(d,fl), foe=genFighter(d.floors[fl],f.level,f.mult,f.cls); foe.hp=Math.round(foe.hp*f.hp); foe.art=ENEMY_ART[d.art[fl]];
+  const f=dungeonFoe(d,fl), foe=withSeed(800000+DUNGEONS.indexOf(d)*100+fl,()=>genFighter(d.floors[fl],f.level,f.mult,f.cls)); foe.hp=Math.round(foe.hp*f.hp); foe.art=ENEMY_ART[d.art[fl]];
   const me=playerFighter(), res=simulate(me,foe); let rw='';
   if(res.win){
     state.dungeons[d.id]=fl+1; f.gold=Math.round(f.gold*petGold()); f.xp=Math.round(f.xp*petXp()); state.gold+=f.gold; track('dungeon',1);
