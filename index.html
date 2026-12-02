@@ -5421,7 +5421,7 @@ const XMAS_DUNG=[
 XMAS_DUNG.forEach((d,j)=>{ d.art=d.floors.map((_,i)=>i<9?`img_${d.id}_${i}`:`img_x_boss_${j}`); d.art.forEach(k=>ENEMY_ART[k]=`<image href="boss/${k.slice(4)}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`); });
 function xmasSt(){ state.xmas=state.xmas||{}; return state.xmas; }
 function xmasFoe(d,fl){ const lv=Math.max(d.min,Math.min(d.max,state.level+(d.rel||0))), ref=DUNGEONS.filter(x=>!x.dawn).reduce((a,x)=>Math.abs(x.base-lv)<Math.abs(a.base-lv)?x:a), f=dungeonFoe(ref,fl);
-  return {...f, level:d.rel?lv:Math.min(d.max,lv+Math.floor(fl*.6)+(fl===9?2:0)), gold:Math.round(f.gold*(fl===9?.8:.5))}; }
+  return {...f, level:d.rel?lv:Math.min(d.max,lv+Math.floor(fl*.6)+(fl===9?2:0)), gold:Math.round(f.gold*(fl===9?.4:.25))}; }
 function xmasDone(d){ return !!((state.xmasDone||{})[d.id]); }
 function xmasBtn(d,left,lbl){ return state.active?`<button class="btn dung-btn" disabled>${ic('clock')}Úton vagy egy küldetésen</button>`:left?`<button class="btn dung-btn pog-btn big" data-act="xmasgo" data-pog="1" data-id="${d.id}" ${(state.pog||0)<1?'disabled':''}>${pogIc()}Most · 1 pogácsa</button>`:`<button class="btn primary dung-btn big" data-act="xmasgo" data-id="${d.id}">${ic('fight')}${lbl}</button>`; }
 function xmasSkinNote(d){ const own=(state.skins||[]).includes(d.skin); return `<button class="skin-link" data-act="skinprev" data-k="${d.skin}" title="Megnézem a skint">${own?`<b style="color:#7be38f">✓ ${HT(SKINS[d.skin].n+' skin megvan','You have the '+SKINEN[d.skin]+' skin')}</b>`:`<b>${HT(Math.round(d.p*100)+'% esély a(z) '+SKINS[d.skin].n+' skinre',Math.round(d.p*100)+'% chance of the '+SKINEN[d.skin]+' skin')}</b>`} ${ic('search')}</button>`; }
