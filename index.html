@@ -3645,6 +3645,8 @@ BG_IMG.mely="UklGRsinAABXRUJQVlA4ILynAABw+QKdASrAA5sBPm00lUgkIqIlpdHKYLANiWdtM/N
 const DEEP_A=['Feneketlen','Néma','Rozsdás','Elfeledett','Fénytelen','Fortyogó','Visszhangzó','Csontszáraz','Mélyföldi','Vak','Kőszívű','Árnyékos','Penészes','Jéghideg','Füstös','Szuroksötét'];
 const DEEP_B=['csatornakígyó','kábelféreg','téglagólem','vízköpő','pincelidérc','csontkalauz','sínfaló','mohatroll','kátrányszellem','kriptaőr','gőzdémon','vakondlovag','gyökérbanya','betonóriás','rozsdaszörny','mélységi pók','vakhal-bányász','fogas csille'];
 const DEEP_BOSS=['A Mélység Kapusa','A Fenék Királya','Az Örök Sötétség','A Feledés Őre','A Föld Szíve','Az Utolsó Megálló','A Néma Mozdonyvezető','A Feneketlen Féreg'];
+const BOSS_FILES=['opera','ejfel','hid','gellert','sirkert','muzeum','bunker','kapu'];
+BOSS_FILES.forEach(k=>ENEMY_ART['boss_'+k]=`<image href="boss/${k}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 DEEP_B.forEach((_,i)=>ENEMY_ART['deep_'+i]=`<image href="mely/d${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 DEEP_BOSS.forEach((_,i)=>ENEMY_ART['deepb_'+i]=`<image href="mely/b${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 const DEEP_TITLES=[[25,'Mélységjáró'],[50,'A Sötét Bányász'],[100,'A Mélység Ura'],[200,'Akinek nincs feneke']];
