@@ -2975,9 +2975,12 @@ let SHOP_FX=false;
 // new stock: make sure every item is actually new, show it with a short shuffle animation
 function reshop(){ const old=new Set((state.shop||[]).map(x=>x.name)); let n=genShop(), tries=0; while(tries++<5&&n.filter(x=>old.has(x.name)).length>2) n=genShop();
   state.shop=n; save(); SHOP_FX=true; render(); SHOP_FX=false; const c=$('#shoplist'); if(c&&c.getBoundingClientRect().top<0) c.scrollIntoView({behavior:'smooth',block:'start'}); }
-function genShop(){ const l=state.level, others=SLOTS.map(s=>s[0]).filter(k=>k!=='fegyver').sort(()=>Math.random()-.5).slice(0,6); return [genItem(l,'fegyver'),genItem(l,'fegyver'),...others.map(k=>genItem(l,k))].map(shopPremium); }
+function genShop(){ const l=state.level, others=SLOTS.map(s=>s[0]).filter(k=>k!=='fegyver').sort(()=>Math.random()-.5).slice(0,6); return [genItem(l,'fegyver',null,shopRar()),genItem(l,'fegyver',null,shopRar()),...others.map(k=>genItem(l,k,null,shopRar()))].map(shopPremium); }
+/* bolt: 23% közönséges, 30% jó, 25% ritka, 20% epikus, 2% különleges */
+function shopRar(){ const v=Math.random(); return v<.02?4:v<.22?3:v<.47?2:v<.77?1:0; }
 /* blue and purple stock sometimes asks for pogácsa too: the more pogácsa, the less forint. The item itself is the same */
 function shopPremium(it){
+  if(it.rar===4){ const p=rand(12,20); it.pog=p; it.price=Math.max(5,Math.round(it.price*.7)); return it; }
   if(it.rar<2||it.rar>3) return it;
   const v=Math.random(); if(v<.4) return it;
   const p=v<.75?rand(1,4):rand(6,10);
