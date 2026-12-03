@@ -3785,6 +3785,8 @@ function render(){
   { const vk=view+'/'+(view==='bolt'?boltTab:''); if(vk!==BUB_VIEW){ BUB_VIEW=vk; BUB.k=null; } }
   app.innerHTML = renderHud() + `<main class="wrap">${({kocsma:renderKocsma,karakter:renderKarakter,bolt:renderBolt,arena:renderArena,kazamata:renderKazamata,ceh:renderCeh,rang:renderRang,terkep:renderTerkep,lakas:renderLakas})[view]()}</main>` + renderTabs();
   syncViewBg(); kocsmaCols(); cehCols(); addHelpBtn();
+  // a karakterkép lélegző animációi ne induljanak újra minden frissítéskor (ettől „ugrott” a kép pl. edzéskor): mind az oldal betöltéséhez igazodik
+  try{ const dl=document.querySelector('.doll-live'); if(dl&&dl.getAnimations) for(const an of dl.getAnimations({subtree:true})) an.startTime=0; }catch(e){}
   if(lvlFx && !battle){ const L=lvlFx; lvlFx=false; showLevelUp(L); }
   tick(true);
   maybeShowLogin();
