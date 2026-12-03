@@ -4687,7 +4687,8 @@ let arenaTab='arena';
 function arenaBar(){ return `<div class="mg-bar" role="tablist">${[['arena','Aréna','fight'],['rang','Ranglétra','trophy'],['boss','Főgonosz','fame']].map(([k,l,i])=>`<button class="mg-chip ${arenaTab===k?'on':''}" role="tab" data-act="arenatab" data-t="${k}" aria-selected="${arenaTab===k}"><span class="mg-ic">${ic(i)}</span>${l}${k==='boss'&&bossReady()?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`; }
 /* real players only: offline these are your own heroes on this device (the online build replaces this) */
 function realPlayers(){
-  if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>(view==='rang'?180000:120000))) setTimeout(loadPlayers,0);
+  { const opened=view==='rang'&&realPlayers._v!=='rang'; realPlayers._v=view;
+  if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>(opened?30000:view==='rang'?180000:120000))) setTimeout(loadPlayers,0); }
   const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder),cid:p.id,data:p.data};
     if(p.id===state.cid) return {...base,key:'me',sex:sexLook(state),name:state.name,level:state.level,score:ONLINE.myRating??p.rating,me:true};
     if(p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
