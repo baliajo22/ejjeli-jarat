@@ -4687,7 +4687,7 @@ let arenaTab='arena';
 function arenaBar(){ return `<div class="mg-bar" role="tablist">${[['arena','Aréna','fight'],['rang','Ranglétra','trophy'],['boss','Főgonosz','fame']].map(([k,l,i])=>`<button class="mg-chip ${arenaTab===k?'on':''}" role="tab" data-act="arenatab" data-t="${k}" aria-selected="${arenaTab===k}"><span class="mg-ic">${ic(i)}</span>${l}${k==='boss'&&bossReady()?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`; }
 /* real players only: offline these are your own heroes on this device (the online build replaces this) */
 function realPlayers(){
-  if(!ONLINE.playersAt||now()-ONLINE.playersAt>(view==='rang'?60000:20000)) setTimeout(loadPlayers,0);
+  if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>(view==='rang'?180000:120000))) setTimeout(loadPlayers,0);
   const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder),cid:p.id,data:p.data};
     if(p.id===state.cid) return {...base,key:'me',sex:sexLook(state),name:state.name,level:state.level,score:ONLINE.myRating??p.rating,me:true};
     if(p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
@@ -4755,7 +4755,7 @@ function renderRang(){
       <div class="ladder" id="rlist">${rangList()}</div></section>`;
 }
 function onlinePlayersCard(left){
-  if(!ONLINE.playersAt||now()-ONLINE.playersAt>20000) setTimeout(loadPlayers,0);
+  if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>120000)) setTimeout(loadPlayers,0);
   const myR=ONLINE.myRating;
   let h=`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Játékosok</span><span class="note">${myR!=null?`Rangpontod: <b class="mono">${myR}</b>`:'Online ranglista'}</span></div>`;
   if(!ONLINE.players.length) h+=`<p class="muted" style="margin:6px 0 0">${ONLINE.playersAt?'Még nincs más játékos. Hívd meg a barátaidat!':'Betöltés…'}</p>`;
@@ -5982,7 +5982,7 @@ async function pullRoster(){
   for(const st of push){ SYNC[st.cid]=null; await pushChar(st); if(st.level) toast(`${st.name}: ezen az eszközön újabb mentés volt, azt tartottuk meg.`); }
 }
 /* other players: only what fights, profiles and guilds need (no bag, shop, quest or bot lists) -> ~5x less data */
-const PUB_SKIP=new Set(['inv','ladder','guildLadder','shop','quests','arena','bought','inbox','outbox']);
+const PUB_SKIP=new Set(['inv','ladder','guildLadder','shop','quests','arena','bought','inbox','outbox','arenaLog','gwRealLog','seenLog','seenOnline','friends','chests','daily','weekly','mats','adv','dawn','pendingDawn','wheelItem','raidLocal','bossDmg','rankMove','gwSeen','mailSeen','login','work','xmas','shopDay','coffeeDay','coffeeCount','mgDay','energy','energyDay','wheelFree','wheelPaid','raidClaim','raidDay','bossClaimed','boss','bossLastWk','season','gsNag','firstQuestDay','respecUsed','freeReshop','rankPog','wkSpin','savedAt','guildMoved','pokerCount','arenaReadyAt','dungeonReadyAt','xmasReadyAt','_g','guest','active','frames','gold','pog']);
 const PUB_BASE=['skin','skins','titles','titleSel','home','founder','stats','equip','skills','guild','memberOf','sex','look','level','xp','rev','fame','wins','losses','vehicle','dungeons','frame','deep'];
 function pubKeys(){ return [...new Set([...PUB_BASE,...Object.keys(state||{})])].filter(k=>!PUB_SKIP.has(k)&&/^[A-Za-z_][A-Za-z0-9_]*$/.test(k)); }
 function pubCols(keys){ return 'id,user_id,name,cls,level,rating,'+keys.map(k=>`j_${k}:data->${k}`).join(','); }
@@ -6063,7 +6063,7 @@ async function doOnlineDuelLocal(id,pay){
 }
 /* ---------- guilds with real players: invites live in the guild_invites table ---------- */
 const GI={sent:[],got:[],at:0,busy:false,sig:'',myDon:[]};
-function realGuildLeaders(){ if(!ONLINE.playersAt||now()-ONLINE.playersAt>20000) setTimeout(loadPlayers,0); return (ONLINE.all||[]).filter(p=>p.data&&p.data.guild).map(p=>onlineChar(p.id)); }
+function realGuildLeaders(){ if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>120000)) setTimeout(loadPlayers,0); return (ONLINE.all||[]).filter(p=>p.data&&p.data.guild).map(p=>onlineChar(p.id)); }
 let RS_T=null, RS_Q='';
 function rangSearchRemote(q){ q=String(q||'').trim(); clearTimeout(RS_T); if(q.length<2||q===RS_Q) return;
   RS_T=setTimeout(async()=>{ RS_Q=q; if(!SB||!ONLINE.user) return; const pat='%'+q.replace(/[%_,()]/g,' ')+'%';
@@ -6097,10 +6097,10 @@ async function gwFinish(war,result){ const {data,error}=await SB.from('guild_war
 async function gwPrefetch(ids){ const need=[...new Set(ids)].filter(id=>id!==state.cid&&!(ONLINE.all||[]).some(p=>p.id===id)); if(!need.length) return;
   const {data,error}=await pubSelect(c=>SB.from('characters').select(c).in('id',need)); if(error) return;
   ONLINE.all=ONLINE.all||[]; for(const p of data||[]){ if(!p.data) continue; p.sex=sexLook({...p.data,cls:p.cls})||'m'; ONLINE.all.push(p); } }
-setInterval(()=>{ if(state&&ONLINE.user&&guildChannel()) gwStale(); },30000);
+setInterval(()=>{ if(state&&ONLINE.user&&guildChannel()&&document.visibilityState==='visible') gwStale(); },60000);
 function onlineChar(cid){ const p=(ONLINE.all||[]).find(x=>x.id===cid); return p&&p.data?{...p.data,cid:p.id,name:p.name,cls:p.cls,level:p.level}:null; }
 function realData(cid){ if(!cid) return null; if(state&&cid===state.cid) return state; return onlineChar(cid)||listChars().find(c=>c.cid===cid)||null; }
-function stalePlayers(){ if(!ONLINE.playersAt||now()-ONLINE.playersAt>20000) setTimeout(loadPlayers,0); }
+function stalePlayers(){ if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>120000)) setTimeout(loadPlayers,0); }
 function memberGuild(){ if(!state||!state.memberOf) return null; stalePlayers(); const L=realData(state.memberOf.leaderCid); return L&&L.guild&&L.guild.members.some(m=>m.cid===state.cid)?{g:L.guild,leader:L}:null; }
 function realCandidates(){ stalePlayers(); if(!GI.at||now()-GI.at>15000) setTimeout(loadInvites,0); const A=gActing(), g=A?A.g:state.guild, lc=A?A.leaderCid:state.cid, sent=GI.sent.concat(GI.offSent||[]);
   return (ONLINE.all||[]).filter(p=>p.id!==state.cid&&p.id!==lc&&p.level>=GUILD_UNLOCK&&!g.members.some(m=>m.cid===p.id)&&!p.data.guild&&!p.data.memberOf)
@@ -6244,7 +6244,7 @@ async function loadInvites(force){
     const sig=JSON.stringify([GI.sent,GI.got]);
     if((changed||sig!==GI.sig||force)&&view==='ceh'&&!battle&&!document.activeElement?.matches('input')) render(); GI.sig=sig;
   } finally{ GI.busy=false; } }
-setInterval(()=>{ if(state&&ONLINE.user&&(state.guild||state.memberOf||view==='ceh')) loadInvites(); },20000);
+setInterval(()=>{ if(state&&ONLINE.user&&document.visibilityState==='visible'&&(state.guild||state.memberOf||view==='ceh')) loadInvites(); },60000);
 /* ---------- install as an app (PWA) ---------- */
 let INSTALL_EVT=null;
 const IS_APP=matchMedia('(display-mode: standalone)').matches||navigator.standalone===true;
@@ -6314,7 +6314,7 @@ async function loadGuildChat(ch){ if(!ch||MB.gcBusy) return; MB.gcBusy=true;
 async function sendGuildMsg(body){ body=String(body||'').trim().slice(0,300); const ch=guildChannel(); if(!body||!ch) return false; await flushCloud();
   const {error}=await SB.from('messages').insert({kind:'guild',channel:ch,from_char:state.cid,from_user:ONLINE.user.id,from_name:state.name,from_cls:state.cls+':'+(sexLook(state)||'m'),body});
   if(error){ msgErr(error); return false; } MB.gcAt=0; await loadGuildChat(ch); return true; }
-setInterval(()=>{ if(!state||!ONLINE.user) return; if($('#gchat')) loadGuildChat(guildChannel()); if($('#mthread')||now()-MB.at>30000) loadMail(); },8000);
+setInterval(()=>{ if(!state||!ONLINE.user||document.visibilityState!=='visible') return; if($('#gchat')) loadGuildChat(guildChannel()); if($('#mthread')||now()-MB.at>90000) loadMail(); },10000);
 /* ---------- guild raid on the server: guild_raid_hits table ---------- */
 const RB={ch:null,rows:[],at:0,busy:false};
 async function loadRaid(ch){ if(!SB||!ONLINE.user||!ch||RB.busy) return; RB.busy=true;
@@ -6373,7 +6373,7 @@ async function refSync(){ if(!SB||!ONLINE.user||!state||RF.busy) return; RF.busy
     const {data}=await SB.from('referrals').select('referee_name,status,created_at').eq('referrer_char',cid).order('created_at',{ascending:false}).limit(50);
     RF.rows=data||[]; RF.at=now(); const el=$('#invite-card'); if(el&&state&&state.cid===cid) el.outerHTML=inviteCard(); }
   catch(e){ RF.at=now(); } finally{ RF.busy=false; } }
-setInterval(()=>{ if(state&&ONLINE.user){ refSync(); giftClaim(); } },120000);
+setInterval(()=>{ if(state&&ONLINE.user&&document.visibilityState==='visible'){ refSync(); giftClaim(); } },300000);
 /* ---------- gifts from the game's owner (gifts table): picked up once, with a notice ---------- */
 async function giftClaim(){ if(!SB||!ONLINE.user||!state||giftClaim.busy) return; giftClaim.busy=true; const cid=state.cid;
   try{ await founderClaim(cid); const {data,error}=await SB.rpc('gift_claim',{cid}); if(error||!data) return; const g=Array.isArray(data)?data[0]:data;
