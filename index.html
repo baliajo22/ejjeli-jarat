@@ -3631,9 +3631,9 @@ function petAct(a,el){ const k=el.dataset.k||'', P=PET_BY[k];
 /* ================= adventi naptár: december 1–24, naponta egy ablak (budapesti idő) ================= */
 const ADV_Y=2026, ADV_LATE=3;   // lekésett ablak pótlása pogácsáért, december 26-ig
 const ADV=[
-  {r:'gold',m:1,t:'A Vörösmarty téren a forralt bor 2900 Ft. Ezt inkább tedd el.'},
-  {r:'pog',n:1,t:'Ica sütött egy tepsi pogácsát. Egy a tiéd, a többi az övé.'},
-  {r:'mat',i:0,n:3,t:'Valaki a lépcsőházban felejtette. Most már a tiéd.'},
+  {r:'gold',m:1.5,t:'A Vörösmarty téren a forralt bor 2900 Ft. Ezt inkább tedd el.'},
+  {r:'pogmat',n:2,i:3,mn:1,t:'Ica sütött egy tepsi pogácsát. Egy a tiéd, a többi az övé.'},
+  {r:'mat',i:2,n:4,t:'Valaki a lépcsőházban felejtette. Most már a tiéd.'},
   {r:'item',rar:3,t:'Feri a pult alól húzta elő. „Nem kérdezel, nem kérdezek.”'},
   {r:'xp',f:.3,t:'Egész éjjel a karácsonyi vásárban segítettél. Sokat tanultál.'},
   {r:'mikulas',t:'Megjött a Mikulás! A csizmádban pogácsa és egy láda lapul.'},
@@ -3667,6 +3667,7 @@ function advRewards(d){ const R=ADV[d-1], L=state.level||1, out=[];
   else if(R.r==='item') out.push({k:'item',it:item(R.rar)});
   else if(R.r==='xp') out.push({k:'xp',n:Math.max(20,Math.round(xpNeed(L)*R.f))});
   else if(R.r==='chest') out.push({k:'chest',n:1});
+  else if(R.r==='pogmat'){ out.push({k:'pog',n:R.n}); out.push({k:'mat',i:Math.min(R.i,MATS.length-1),n:R.mn}); }
   else if(R.r==='pogitem'){ out.push({k:'pog',n:R.n}); out.push({k:'item',it:item(R.rar)}); }
   else if(R.r==='mikulas'){ out.push({k:'pog',n:3}); out.push({k:'chest',n:1}); }
   else if(R.r==='karacsony'){ out.push({k:'item',it:item(4)}); out.push({k:'pog',n:7});
@@ -4162,7 +4163,7 @@ const NEWS=[
 (function(){ try{ const b=(typeof budNow==='function'?budNow().b:new Date()); if(!(b.getFullYear()===2026&&b.getMonth()===11)&&!(b.getFullYear()===2027&&b.getMonth()===0&&b.getDate()<=6)) return; }catch(e){ return; }
   NEWS.unshift({id:'2026-12-01-xmas',d:HT('december 1.','1 December'),items:[
     ['🎄',HT('Karácsony az Éjjeli Járaton!','Christmas on the Night Line!'),HT('Havazik a városban: január 6-ig téli köntösbe öltözött az egész játék.','Snow is falling on the city: the whole game wears its winter coat until 6 January.')],
-    ['🎁',HT('Adventi naptár','Advent calendar'),HT('December 1-jétől 24-ig minden nap kinyithatsz egy ablakot a Kocsmában: pénz, XP, tárgyak, nyersanyag, és összesen 20 pogácsa. Ha lekéstél egy napot, december 26-ig 3 pogácsáért pótolhatod.','From 1 to 24 December you can open a window every day in the Tavern: money, XP, items, materials and 20 scones in total. Missed a day? Catch up for 3 scones until 26 December.')],
+    ['🎁',HT('Adventi naptár','Advent calendar'),HT('December 1-jétől 24-ig minden nap kinyithatsz egy ablakot a Kocsmában: pénz, XP, tárgyak, nyersanyag, és összesen 21 pogácsa. Ha lekéstél egy napot, december 26-ig 3 pogácsáért pótolhatod.','From 1 to 24 December you can open a window every day in the Tavern: money, XP, items, materials and 21 scones in total. Missed a day? Catch up for 3 scones until 26 December.')],
     ['❄️',HT('Limitált Téli fagy keret','Limited Winter Frost frame'),HT('Csak január 6-ig vásárolható meg 60 pogácsáért a Karakter fülön, utána eltűnik a boltból.','Only available until 6 January for 60 scones on the Character tab, then it leaves the shop.')],
     ['💼',HT('Új: Műszak','New: Shifts'),HT('Elfogyott a kávé? A Kocsmában elküldheted dolgozni a hősödet 1–10 órára, és a műszak végén felveheted a fizetését. Amíg dolgozik, nem vállalhat küldetést.','Out of coffee? In the Tavern you can send your hero to work for 1–10 hours and collect the pay when the shift ends. While working, they can\'t take jobs.')],
     ['🎡',HT('Karácsonyi szerencsekerék','Christmas lucky wheel'),HT('Ica szerencsekereke is ünneplőbe öltözött: naponta egy ingyen pörgetés jár.','Ica\'s lucky wheel is dressed up for the holidays: one free spin every day.')]]});
@@ -4174,7 +4175,7 @@ const NEWS=[
     ['🎭',HT('Új: Téli skinek','New: Winter skins'),HT('A téli főgonoszok 3% eséllyel egy skint dobnak: A Hókirály Testőre, Krampusz Hírnöke és A Jégpalota Örököse. Ha mindhárom megvan, a ragyogó A Szent Éj Hőse skin is a tiéd. A skin a saját kasztod és nemed szerint öltözteti fel a hősödet, mindenki látja a ranglétrán, az arénában és a céhben is, és január 6. után is megmarad.','The winter bosses drop a skin with a 3% chance: The Snow King\'s Guard, Herald of Krampus and Heir of the Ice Palace. Collect all three and the glowing Hero of the Holy Night skin is yours too. Skins dress up your hero for your own class and gender, everyone sees them on the ranking, in the arena and in the guild, and you keep them after 6 January.')],
     ['✏️',HT('Új: Kinézet','New: Appearance'),HT('A Karakter fülön a portré bal alsó sarkában lévő ceruzával egy helyen állíthatod a hősöd kinézetét: férfi vagy nő karakter, skin, portrékeret és a megjelenített cím.','With the pencil in the bottom-left corner of the portrait on the Character tab you can set your hero\'s look in one place: male or female character, skin, portrait frame and your displayed title.')],
     ['🎄',HT('Karácsony az Éjjeli Járaton!','Christmas on the Night Line!'),HT('Havazik a városban: január 6-ig téli köntösbe öltözött az egész játék.','Snow is falling on the city: the whole game wears its winter coat until 6 January.')],
-    ['🎁',HT('Adventi naptár','Advent calendar'),HT('December 1-jétől 24-ig minden nap kinyithatsz egy ablakot a Kocsmában: pénz, XP, tárgyak, nyersanyag, és összesen 20 pogácsa. Ha lekéstél egy napot, december 26-ig 3 pogácsáért pótolhatod.','From 1 to 24 December you can open a window every day in the Tavern: money, XP, items, materials and 20 scones in total. Missed a day? Catch up for 3 scones until 26 December.')]]});
+    ['🎁',HT('Adventi naptár','Advent calendar'),HT('December 1-jétől 24-ig minden nap kinyithatsz egy ablakot a Kocsmában: pénz, XP, tárgyak, nyersanyag, és összesen 21 pogácsa. Ha lekéstél egy napot, december 26-ig 3 pogácsáért pótolhatod.','From 1 to 24 December you can open a window every day in the Tavern: money, XP, items, materials and 21 scones in total. Missed a day? Catch up for 3 scones until 26 December.')]]});
 })();
 const NEWS_KEY='ej-news-hide';
 let NEWS_SHOWN=false;
