@@ -3717,6 +3717,7 @@ const DEEP_A=['Feneketlen','Néma','Rozsdás','Elfeledett','Fénytelen','Fortyog
 const DEEP_B=['csatornakígyó','kábelféreg','téglagólem','vízköpő','pincelidérc','csontkalauz','sínfaló','mohatroll','kátrányszellem','kriptaőr','gőzdémon','vakondlovag','gyökérbanya','betonóriás','rozsdaszörny','mélységi pók','vakhal-bányász','fogas csille'];
 const DEEP_BOSS=['A Mélység Kapusa','A Fenék Királya','Az Örök Sötétség','A Feledés Őre','A Föld Szíve','Az Utolsó Megálló','A Néma Mozdonyvezető','A Feneketlen Féreg'];
 const BOSS_FILES=['opera','ejfel','hid','gellert','sirkert','muzeum','bunker','kapu'];
+DUNGEONS.forEach(d=>{ const h=d.id.startsWith('h_'); d.art=d.art.map((x,i)=>h||i<9?`img_${d.id}_${i}`:x); d.art.forEach(k=>k.startsWith('img_')&&(ENEMY_ART[k]=`<image href="boss/${k.slice(4)}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`)); });   // hajnali kazamaták: saját festett képek
 BOSS_FILES.forEach(k=>ENEMY_ART['boss_'+k]=`<image href="boss/${k}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 DEEP_B.forEach((_,i)=>ENEMY_ART['deep_'+i]=`<image href="mely/d${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 DEEP_BOSS.forEach((_,i)=>ENEMY_ART['deepb_'+i]=`<image href="mely/b${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
