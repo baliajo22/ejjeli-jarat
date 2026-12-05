@@ -6357,12 +6357,13 @@ document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==
 { const _g=gainXp; gainXp=function(x){ const L=state&&state.level; const r=_g.apply(this,arguments); try{ if(state&&state.level>L) evt('level',{lvl:state.level}); }catch(e){} return r; }; }
 setInterval(()=>{ if(!state||!ONLINE.user) return;
   if(ONLINE.openedCid!==state.cid){ ONLINE.openedCid=state.cid; let ref=false; try{ ref=!!localStorage.getItem('ej-ref'); }catch(e){}
-    evt('open',{lvl:state.level,cls:state.cls,lang:document.documentElement.lang||'',app:matchMedia('(display-mode: standalone)').matches,build:BUILD,ref}); setTimeout(giftClaim,1500); }
+    evt('open',{lvl:state.level,cls:state.cls,lang:document.documentElement.lang||'',app:matchMedia('(display-mode: standalone)').matches,build:BUILD,ref,src:(()=>{ try{ return localStorage.getItem('ej-src')||null; }catch(e){ return null; } })()}); setTimeout(giftClaim,1500); }
   if(SHOP_RET) shopReturn(); },3000);
 setInterval(()=>{ if(state&&ONLINE.user&&document.visibilityState==='visible') evt('ping',{lvl:state.level}); },300000);
 
 /* ---------- invite reward: ?ref=<hero id> link; both get pogácsa when the friend reaches REF_LVL ---------- */
 const REF_POG=5, REF_LVL=10, RF={rows:[],at:0,busy:false};
+(()=>{ try{ const q=new URLSearchParams(location.search), so=q.get('utm_source')||q.get('src'); if(so&&!localStorage.getItem('ej-src')){ const c=q.get('utm_campaign'); localStorage.setItem('ej-src',(so+(c?'/'+c:'')).replace(/[^\w\-\/.]/g,'').slice(0,40)); } }catch(e){} })();
 (()=>{ try{ const r=new URLSearchParams(location.search).get('ref'); if(r){ if(/^[\w-]{6,64}$/.test(r)&&!localStorage.getItem('ej-ref')) localStorage.setItem('ej-ref',r); history.replaceState(null,'',location.pathname); } }catch(e){} })();
 const refLink=()=>location.origin+location.pathname.replace(/index\.html$/,'')+'?ref='+encodeURIComponent(state.cid);
 async function refRegister(cid){ let r=null; try{ r=localStorage.getItem('ej-ref'); }catch(e){} if(!r||!SB||r===cid) return;

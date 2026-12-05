@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="hu">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<title>Irányítópult – Éjjeli Járat</title>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<style>
+.viz-root{
+  color-scheme:light;
+  --surface-0:#f6f6f4; --surface-1:#ffffff; --line:#e3e3e0; --grid:#ececea;
+  --text-primary:#191919; --text-secondary:#666666;
+  --series-1:#257de0; --series-2:#f47230;
+  --seq-0:#f3f7fc; --seq-1:#cce3fd; --seq-2:#84b9f3; --seq-3:#338ced; --seq-4:#1757ac;
+  --good:#1a7f37; --warn:#9a6700; --bad:#c62828;
+}
+@media (prefers-color-scheme:dark){
+  .viz-root{
+    color-scheme:dark;
+    --surface-0:#111111; --surface-1:#191919; --line:#2c2c2c; --grid:#262626;
+    --text-primary:#efefef; --text-secondary:#9c9c9c;
+    --series-1:#338ced; --series-2:#e76624;
+    --seq-0:#1f2630; --seq-1:#1a3a63; --seq-2:#1757ac; --seq-3:#338ced; --seq-4:#84b9f3;
+    --good:#3fb950; --warn:#d29922; --bad:#f0625f;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.viz-root{background:var(--surface-0);color:var(--text-primary);min-height:100vh;padding:20px clamp(12px,3vw,32px) 48px}
+h1{font-size:22px;margin:0 0 2px}
+h2{font-size:15px;margin:0 0 2px}
+.sub,.note{color:var(--text-secondary);font-size:12.5px}
+.top{display:flex;justify-content:space-between;align-items:flex-end;gap:12px;flex-wrap:wrap;margin-bottom:18px}
+button{font:inherit;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.kpi{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.kpi .l{color:var(--text-secondary);font-size:12.5px}
+.kpi .v{font-size:26px;font-weight:650;letter-spacing:-.01em;margin-top:2px;font-variant-numeric:tabular-nums}
+.kpi .s{color:var(--text-secondary);font-size:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,460px),1fr));gap:12px}
+.card{background:var(--surface-1);border:1px solid var(--line);border-radius:12px;padding:14px 16px;min-width:0}
+.card .note{margin:0 0 8px}
+svg{display:block;width:100%;height:auto;overflow:visible}
+.axis{fill:var(--text-secondary);font-size:11px}
+table{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;text-align:right;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{color:var(--text-secondary);font-weight:500;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+.cell{border-radius:4px;padding:2px 6px;display:inline-block;min-width:44px}
+.tbl{overflow-x:auto}
+#tip{position:fixed;pointer-events:none;background:var(--surface-1);color:var(--text-primary);border:1px solid var(--line);border-radius:8px;padding:6px 9px;font-size:12.5px;box-shadow:0 4px 14px rgba(0,0,0,.18);display:none;z-index:10;white-space:nowrap}
+#tip b{font-variant-numeric:tabular-nums}
+.msg{max-width:520px;margin:12vh auto;text-align:center}
+.hit{fill:transparent;cursor:default}
+.badge{font-size:11.5px;border-radius:999px;padding:1px 8px;border:1px solid currentColor;margin-left:6px}
+</style>
+</head>
+<body>
+<div class="viz-root">
+  <div id="app"><div class="msg">Betöltés…</div></div>
+  <div id="tip"></div>
+</div>
+<script>
+const $=s=>document.querySelector(s), app=$('#app'), tip=$('#tip');
+const fmt=n=>n==null?'–':Number(n).toLocaleString('hu-HU');
+const ft=n=>fmt(Math.round(n||0))+' Ft';
+const day=s=>{ const d=new Date(s+'T12:00:00'); return d.toLocaleDateString('hu-HU',{month:'short',day:'numeric'}); };
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+function showTip(e,html){ tip.innerHTML=html; tip.style.display='block'; const w=tip.offsetWidth, h=tip.offsetHeight;
+  let x=e.clientX+14, y=e.clientY-h-10; if(x+w>innerWidth-8) x=e.clientX-w-14; if(y<8) y=e.clientY+16; tip.style.left=x+'px'; tip.style.top=y+'px'; }
+function hideTip(){ tip.style.display='none'; }
+
+function niceMax(v){ if(v<=0) return 1; const p=Math.pow(10,Math.floor(Math.log10(v))), m=v/p; return (m<=1?1:m<=2?2:m<=5?5:10)*p; }
+
+// napi oszlop- vagy vonaldiagram (egy sorozat, x = nap)
+function timeChart(rows,key,{type='bar',unit=''}={}){
+  const W=640,H=200,L=40,R=8,T=10,B=24, n=rows.length, iw=W-L-R, ih=H-T-B;
+  const mx=niceMax(Math.max(...rows.map(r=>+r[key]||0))), y=v=>T+ih-(v/mx)*ih, step=iw/n;
+  let g='';
+  for(let i=0;i<=4;i++){ const v=mx*i/4, yy=y(v); g+=`<line x1="${L}" x2="${W-R}" y1="${yy}" y2="${yy}" stroke="var(--grid)"/><text class="axis" x="${L-6}" y="${yy+4}" text-anchor="end">${unit==='Ft'&&v>=1000?fmt(v/1000)+'e':fmt(v)}</text>`; }
+  rows.forEach((r,i)=>{ if(i%10===0||i===n-1) g+=`<text class="axis" x="${L+step*i+step/2}" y="${H-6}" text-anchor="middle">${day(r.nap)}</text>`; });
+  let marks='';
+  if(type==='bar'){
+    const bw=Math.max(2,step-2);
+    rows.forEach((r,i)=>{ const v=+r[key]||0; if(!v) return; const x=L+step*i+(step-bw)/2, yy=y(v), h=T+ih-yy, rr=Math.min(4,bw/2,h);
+      marks+=`<path d="M${x},${T+ih}V${yy+rr}Q${x},${yy} ${x+rr},${yy}H${x+bw-rr}Q${x+bw},${yy} ${x+bw},${yy+rr}V${T+ih}Z" fill="var(--series-1)"/>`; });
+  } else {
+    const pts=rows.map((r,i)=>[L+step*i+step/2,y(+r[key]||0)]);
+    marks+=`<path d="M${pts.map(p=>p.join(',')).join('L')}" fill="none" stroke="var(--series-1)" stroke-width="2" stroke-linejoin="round"/>`;
+    const last=pts[pts.length-1]; marks+=`<circle cx="${last[0]}" cy="${last[1]}" r="4" fill="var(--series-1)" stroke="var(--surface-1)" stroke-width="2"/>`;
+  }
+  const id='c'+Math.random().toString(36).slice(2);
+  let hits=rows.map((r,i)=>`<rect class="hit" data-i="${i}" x="${L+step*i}" y="${T}" width="${step}" height="${ih}"/>`).join('');
+  setTimeout(()=>{ const svg=document.getElementById(id); if(!svg) return; const cross=svg.querySelector('.cross');
+    svg.querySelectorAll('.hit').forEach(el=>{ el.addEventListener('mousemove',e=>{ const r=rows[+el.dataset.i], cx=L+step*(+el.dataset.i)+step/2;
+        cross.setAttribute('x1',cx); cross.setAttribute('x2',cx); cross.style.display='';
+        showTip(e,`${day(r.nap)}<br><b>${unit==='Ft'?ft(r[key]):fmt(r[key])+(unit?' '+unit:'')}</b>`); });
+      el.addEventListener('mouseleave',()=>{ hideTip(); cross.style.display='none'; }); }); },0);
+  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" role="img">${g}${marks}<line class="cross" y1="${T}" y2="${T+ih}" stroke="var(--text-secondary)" stroke-dasharray="3 3" style="display:none"/>${hits}</svg>`;
+}
+
+// vízszintes sávok (tölcsér, szintek)
+function hbars(items,{pctOf}={}){
+  const W=640,rowH=26,L=150,R=70,H=items.length*rowH+4, mx=Math.max(1,...items.map(x=>x.v)), iw=W-L-R;
+  let s='';
+  items.forEach((it,i)=>{ const y=i*rowH+4, w=Math.max(it.v?3:0,iw*it.v/mx), h=rowH-8, rr=Math.min(4,w/2);
+    const pct=pctOf?Math.round(100*it.v/Math.max(1,pctOf))+'%':'';
+    s+=`<text x="${L-8}" y="${y+h/2+4}" text-anchor="end" fill="var(--text-primary)" font-size="12.5">${esc(it.l)}</text>`;
+    if(w>0) s+=`<path d="M${L},${y}H${L+w-rr}Q${L+w},${y} ${L+w},${y+rr}V${y+h-rr}Q${L+w},${y+h} ${L+w-rr},${y+h}H${L}Z" fill="var(--series-1)"/>`;
+    s+=`<text x="${L+w+6}" y="${y+h/2+4}" fill="var(--text-secondary)" font-size="12">${fmt(it.v)}${pct?' · '+pct:''}</text>`;
+    s+=`<rect class="hit hb" data-i="${i}" x="0" y="${y-3}" width="${W}" height="${rowH}"/>`; });
+  const id='h'+Math.random().toString(36).slice(2);
+  setTimeout(()=>{ const svg=document.getElementById(id); if(!svg) return; svg.querySelectorAll('.hb').forEach(el=>{ const it=items[+el.dataset.i];
+    el.addEventListener('mousemove',e=>showTip(e,`${esc(it.l)}<br><b>${fmt(it.v)}</b>${pctOf?' ('+Math.round(100*it.v/Math.max(1,pctOf))+'%)':''}`)); el.addEventListener('mouseleave',hideTip); }); },0);
+  return `<svg id="${id}" viewBox="0 0 ${W} ${H}" role="img">${s}</svg>`;
+}
+
+// megtartás-cella: színes háttér a százalék szerint
+function rcell(v,good,ok){ if(v==null) return '<span class="note">még korai</span>';
+  const bg=v>=good?'var(--seq-3)':v>=ok?'var(--seq-2)':v>0?'var(--seq-1)':'var(--seq-0)', fg=v>=ok?'#fff':'var(--text-primary)';
+  return `<span class="cell" style="background:${bg};color:${fg}">${v}%</span>`; }
+
+function verdict(v,good,ok){ if(v==null) return ''; return v>=good?'<span class="badge" style="color:var(--good)">jó</span>':v>=ok?'<span class="badge" style="color:var(--warn)">elmegy</span>':'<span class="badge" style="color:var(--bad)">gyenge</span>'; }
+
+function render(D){
+  const K=D.kpi, conv=K.mau?100*K.payers30/K.mau:0, arppu=K.payers30?K.rev30/K.payers30:0;
+  // utolsó 4 beérett hét átlagos megtartása
+  const avg=k=>{ const c=D.cohorts.filter(c=>c[k]!=null); if(!c.length) return null; const n=c.reduce((a,c)=>a+c.n,0); return Math.round(c.reduce((a,c)=>a+c[k]*c.n,0)/n); };
+  const r1=avg('d1'), r7=avg('d7'), r30=avg('d30');
+  const F=D.funnel||{};
+  const funnel=[['Játékos','jatekos'],['Volt küldetésen','volt_kuldetesen'],['Elérte az 5. szintet','elerte_5_szintet'],['Elérte a 10. szintet','elerte_10_szintet'],['Volt kazamatában','volt_kazamataban'],['Harcolt az arénában','harcolt_arenaban'],['Céhben van','cehben_van'],['Elérte a 30. szintet','elerte_30_szintet'],['Meghívott barátot','hivott_meg_barátot']].map(([l,k])=>({l,v:+F[k]||0}));
+  app.innerHTML=`
+  <div class="top"><div><h1>Irányítópult</h1><div class="sub">Éjjeli Járat · frissítve: ${new Date().toLocaleString('hu-HU')} · minden dátum budapesti idő</div></div><button id="re">Frissítés</button></div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="l">Aktív játékos ma</div><div class="v">${fmt(K.dau)}</div><div class="s">7 nap: ${fmt(K.wau)} · 30 nap: ${fmt(K.mau)}</div></div>
+    <div class="kpi"><div class="l">Új játékos (7 nap)</div><div class="v">${fmt(K.new7)}</div><div class="s">30 nap: ${fmt(K.new30)} · összesen: ${fmt(K.players)}</div></div>
+    <div class="kpi"><div class="l">Bevétel (30 nap, bruttó)</div><div class="v">${ft(K.rev30)}</div><div class="s">eddig összesen: ${ft(K.revAll)}</div></div>
+    <div class="kpi"><div class="l">Fizetők aránya (30 nap)</div><div class="v">${conv.toFixed(1)}%</div><div class="s">${fmt(K.payers30)} fizető / ${fmt(K.mau)} aktív ${verdict(conv,5,2)}</div></div>
+    <div class="kpi"><div class="l">Egy fizető átlagosan (30 nap)</div><div class="v">${ft(arppu)}</div><div class="s">eddig ${fmt(K.payersAll)} különböző vásárló</div></div>
+    <div class="kpi"><div class="l">Visszajön másnap</div><div class="v">${r1==null?'–':r1+'%'}</div><div class="s">1 hét múlva: ${r7==null?'–':r7+'%'} ${verdict(r7,15,8)}</div></div>
+    <div class="kpi"><div class="l">Visszajön 1 hónap múlva</div><div class="v">${r30==null?'–':r30+'%'}</div><div class="s">utolsó 12 hét kezdőiből ${verdict(r30,6,3)}</div></div>
+    <div class="kpi"><div class="l">Játékidő / aktív nap (7 nap)</div><div class="v">${K.min7==null?'–':fmt(K.min7)+' p'}</div><div class="s">5 percenkénti jelzésből becsülve</div></div>
+  </div>
+
+  <div class="grid">
+    <section class="card"><h2>Napi aktív játékos</h2><p class="note">Utolsó 60 nap</p>${timeChart(D.daily,'aktiv',{type:'line',unit:'játékos'})}</section>
+    <section class="card"><h2>Új játékosok naponta</h2><p class="note">Akik aznap játszottak először</p>${timeChart(D.daily,'uj',{unit:'új játékos'})}</section>
+    <section class="card"><h2>Bevétel naponta</h2><p class="note">Kifizetett vásárlások, bruttó forint</p>${timeChart(D.daily,'bevetel',{unit:'Ft'})}</section>
+    <section class="card"><h2>Hol morzsolódnak le?</h2><p class="note">Az összes játékos közül hányan jutottak el idáig</p>${hbars(funnel,{pctOf:funnel[0].v})}</section>
+  </div>
+
+  <div class="grid" style="margin-top:12px">
+    <section class="card"><h2>Visszatérés hetente</h2><p class="note">Az adott héten kezdők hány százaléka jött vissza. Irányszám egy ilyen játéknál: másnap 30%+, 1 hét 15%+, 1 hónap 6%+ jó.</p>
+      <div class="tbl"><table><thead><tr><th>Kezdés hete</th><th>Új</th><th>Másnap</th><th>1 hét</th><th>1 hónap</th></tr></thead><tbody>
+      ${D.cohorts.map(c=>`<tr><td>${day(c.het)}–</td><td>${fmt(c.n)}</td><td>${rcell(c.d1,30,15)}</td><td>${rcell(c.d7,15,8)}</td><td>${rcell(c.d30,6,3)}</td></tr>`).join('')||'<tr><td colspan="5" class="note">Még nincs adat.</td></tr>'}
+      </tbody></table></div></section>
+    <section class="card"><h2>Honnan jönnek?</h2><p class="note">Forrás a hirdetési linkből (utm_source), nyelv a játék nyelvéből</p>
+      <div class="tbl"><table><thead><tr><th>Forrás</th><th>Nyelv</th><th>Játékos</th><th>Új (30 nap)</th><th>1 hét múlva</th><th>Fizető</th><th>Bevétel</th></tr></thead><tbody>
+      ${D.sources.map(s=>`<tr><td>${esc(s.forras)}</td><td>${esc(s.nyelv)}</td><td>${fmt(s.n)}</td><td>${fmt(s.uj30)}</td><td>${rcell(s.d7,15,8)}</td><td>${fmt(s.fizeto)}</td><td>${ft(s.bevetel)}</td></tr>`).join('')}
+      </tbody></table></div></section>
+    <section class="card"><h2>Hősök szint szerint</h2><p class="note">Az összes karakter</p>${hbars(D.levels.map(x=>({l:x.s+'–'+(x.s+9)+'. szint',v:x.n})))}</section>
+  </div>`;
+  $('#re').onclick=load;
+}
+
+const SB=supabase.createClient(window.EJJELI_CONFIG.url,window.EJJELI_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,
+  storage:(()=>{ try{ return localStorage.getItem('ej-remember')==='0'?sessionStorage:localStorage; }catch(e){ return localStorage; } })()}});
+
+async function load(){
+  const {data:{session}}=await SB.auth.getSession();
+  if(!session){ app.innerHTML=`<div class="msg"><h1>Nem vagy bejelentkezve</h1><p class="sub">Lépj be a játékban ebben a böngészőben, aztán frissítsd ezt az oldalt.</p><p><a href="./" style="color:var(--series-1)">Vissza a játékhoz</a></p></div>`; return; }
+  const {data,error}=await SB.rpc('ej_admin_dash');
+  if(error){ app.innerHTML=`<div class="msg"><h1>Nem elérhető</h1><p class="sub">${/jogosults/.test(error.message)?'Ez a fiók nincs admin jogosultsággal felvéve.':/function|schema cache/.test(error.message)?'Az admin_dash.sql még nincs lefuttatva a Supabase-ben.':esc(error.message)}</p></div>`; return; }
+  render(data);
+}
+load();
+</script>
+</body>
+</html>
