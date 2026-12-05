@@ -125,6 +125,7 @@ function rcell(v,good,ok){ if(v==null) return '<span class="note">még korai</sp
 
 function verdict(v,good,ok){ if(v==null) return ''; return v>=good?'<span class="badge" style="color:var(--good)">jó</span>':v>=ok?'<span class="badge" style="color:var(--warn)">elmegy</span>':'<span class="badge" style="color:var(--bad)">gyenge</span>'; }
 
+const WHY={sertes:'Sértő üzenet',zaklatas:'Zaklatás',spam:'Spam',csalas:'Csalás',nev:'Rossz név',egyeb:'Egyéb'};
 function render(D){
   const K=D.kpi, conv=K.mau?100*K.payers30/K.mau:0, arppu=K.payers30?K.rev30/K.payers30:0;
   // utolsó 4 beérett hét átlagos megtartása
@@ -162,9 +163,14 @@ function render(D){
       <div class="tbl"><table><thead><tr><th>Forrás</th><th>Nyelv</th><th>Játékos</th><th>Új (30 nap)</th><th>1 hét múlva</th><th>Fizető</th><th>Bevétel</th></tr></thead><tbody>
       ${D.sources.map(s=>`<tr><td>${esc(s.forras)}</td><td>${esc(s.nyelv)}</td><td>${fmt(s.n)}</td><td>${fmt(s.uj30)}</td><td>${rcell(s.d7,15,8)}</td><td>${fmt(s.fizeto)}</td><td>${ft(s.bevetel)}</td></tr>`).join('')}
       </tbody></table></div></section>
+    <section class="card" style="grid-column:1/-1"><h2>Nyitott jelentések ${D.reports&&D.reports.length?'<span class="badge" style="color:var(--bad)">'+D.reports.length+'</span>':''}</h2><p class="note">Játékosok jelentései a chatből és a postából. Ha elintézted, kattints a Kész gombra.</p>
+      <div class="tbl"><table><thead><tr><th>Mikor</th><th>Kit</th><th>Ok</th><th>Üzenet</th><th>Összes jelentése</th><th>Bejelentő</th><th></th></tr></thead><tbody>
+      ${(D.reports||[]).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.target_name||'')}<div class="note">${esc(r.target_char)}</div></td><td>${esc(WHY[r.reason]||r.reason)}</td><td style="white-space:normal;text-align:left;max-width:320px">${esc(r.msg_body||'–')}</td><td>${fmt(r.osszes)}</td><td>${esc(r.bejelento||'?')}</td><td><button data-done="${r.id}">Kész</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Nincs nyitott jelentés.</td></tr>'}
+      </tbody></table></div></section>
     <section class="card"><h2>Hősök szint szerint</h2><p class="note">Az összes karakter</p>${hbars(D.levels.map(x=>({l:x.s+'–'+(x.s+9)+'. szint',v:x.n})))}</section>
   </div>`;
   $('#re').onclick=load;
+  document.querySelectorAll('[data-done]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const {error}=await SB.rpc('ej_report_done',{rid:+b.dataset.done}); if(error){ alert(error.message); b.disabled=false; return; } b.closest('tr').remove(); });
 }
 
 const SB=supabase.createClient(window.EJJELI_CONFIG.url,window.EJJELI_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,

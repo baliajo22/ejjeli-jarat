@@ -1,0 +1,11 @@
+[{
+  "relation": ["delegate_permission/common.handle_all_urls"],
+  "target": {
+    "namespace": "android_app",
+    "package_name": "com.nightlinebudapest.app",
+    "sha256_cert_fingerprints": [
+      "07:E0:BC:2B:57:B8:F8:F2:B5:98:B5:D0:B6:9E:A4:6D:C5:26:3A:9B:5C:1F:AD:D9:86:24:88:9D:D1:C0:63:65",
+      "83:6C:15:BD:04:27:DE:1A:61:62:70:62:72:8A:6B:70:9D:76:DD:69:AB:30:31:AC:C4:0E:C7:DA:B0:CD:AB:96"
+    ]
+  }
+}]

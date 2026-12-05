@@ -1,5 +1,6 @@
 -- Éjjeli Járat – irányítópult (admin.html) adatforrása
 -- Supabase: SQL Editor -> New query -> illeszd be az egészet -> Run. Többször is lefuttatható.
+-- FONTOS: előbb a moderation.sql-t futtasd le (abban van a reports tábla).
 -- Csak az admin_users táblában szereplő fiók hívhatja; mindenki másnak hibát ad.
 
 create table if not exists public.admin_users (user_id uuid primary key);
@@ -66,6 +67,11 @@ begin
                   from ret left join src using (user_id)) uu
          group by 1, 2) x),
     'funnel', (select to_jsonb(t) from stats.tolcser t),
+    'reports', (select coalesce(jsonb_agg(x order by x.created_at desc), '[]') from (
+        select r.id, r.created_at, r.target_char, r.target_name, r.reason, r.msg_body,
+               (select count(*) from public.reports r2 where r2.target_char = r.target_char) osszes,
+               (select name from public.characters c where c.id = r.reporter_char) bejelento
+          from public.reports r where r.status = 'open' order by r.created_at desc limit 50) x),
     'levels', (select coalesce(jsonb_agg(x order by x.s), '[]') from (
         select (level / 10) * 10 s, count(*) n from public.characters group by 1) x)
   ) into res;
