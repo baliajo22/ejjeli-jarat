@@ -4650,7 +4650,8 @@ function bossBoard(){
   const mine=(state.bossDmg&&state.bossDmg[wk])||0; if(mine) rows.push({key:'me',name:state.name,cls:state.cls,level:state.level,dmg:mine,me:true});
   return bossBoardOf(rows);
 }
-function bossBoardOf(rows){ rows.sort((a,b)=>b.dmg-a.dmg); const total=rows.reduce((a,r)=>a+r.dmg,0), max=BOSS_HP_BASE+rows.reduce((a,r)=>a+r.level*BOSS_HP_PER_LVL,0)+(rows.some(r=>r.me)?0:state.level*BOSS_HP_PER_LVL);
+function bossBoardOf(rows,fixMax){ rows.sort((a,b)=>b.dmg-a.dmg); const total=rows.reduce((a,r)=>a+r.dmg,0); let max=fixMax!=null?fixMax:BOSS_HP_BASE+rows.reduce((a,r)=>a+r.level*BOSS_HP_PER_LVL,0);
+  if(!rows.some(r=>r.me)&&max-total>max*.5) max+=state.level*BOSS_HP_PER_LVL;
   return {rows,total,max,dead:total>=max,hp:Math.max(0,max-total),meIdx:rows.findIndex(r=>r.me)}; }
 function recordBossHit(dealt){ const wk=weekKey(); state.bossDmg=state.bossDmg||{}; state.bossDmg[wk]=(state.bossDmg[wk]||0)+dealt; for(const k of Object.keys(state.bossDmg)) if(k!==wk&&k!==state.bossLastWk) delete state.bossDmg[k]; save(); }
 function bossFighter(){ const B=cityBoss(), f=genFighter(B.name,state.level+2,1.25,'kidobo'); f.art=ENEMY_ART[B.art]; return f; }
@@ -4659,8 +4660,8 @@ function bossAttack(pay){
   if(b.used<BOSS_FREE) b.used++; else { if(!pay||b.paid>=BOSS_PAID||!spendPog(1)) return; b.paid++; }
   const me=playerFighter(), boss=bossFighter(), bdef={...boss,cls:'magus',armor:0}, pool=board.hp, cf=BOSS_CLS[state.cls]||1; let hA=me.hp, dealt=0, t=Math.random()<.5?0:1; const log=[];
   // the boss has no armour or shield; you keep hitting until 20 blows or until it knocks you out
-  for(let n=0;n<40&&hA>0;n++){ const att=t?boss:me, hits=CLASSES[att.cls].hits||1;
-    for(let h=0;h<hits&&hA>0;h++){ const r=strike(att,t?me:bdef,h>0); if(!t) r.dmg=Math.round(r.dmg*cf); if(t) hA=Math.max(0,hA-r.dmg); else dealt+=r.dmg; log.push({...r,side:t,hA,hB:Math.max(0,pool-dealt),extra:h>0}); }
+  for(let n=0;n<40&&hA>0&&dealt<pool;n++){ const att=t?boss:me, hits=CLASSES[att.cls].hits||1;
+    for(let h=0;h<hits&&hA>0&&dealt<pool;h++){ const r=strike(att,t?me:bdef,h>0); if(!t){ r.dmg=Math.min(Math.round(r.dmg*cf),pool-dealt); } if(t) hA=Math.max(0,hA-r.dmg); else dealt+=r.dmg; log.push({...r,side:t,hA,hB:Math.max(0,pool-dealt),extra:h>0}); }
     t=1-t; }
   dealt=Math.min(dealt,pool);
   const g=Math.round((5+state.level*3)*goldMult()), x=Math.max(5,Math.round(xpNeed(state.level)*.015*xpMult()));
@@ -4919,8 +4920,8 @@ function raidAttack(pay){
   const lvl=Math.max(state.level,...(state.guild?state.guild.members.map(memberLevel):[state.level])), B=st.boss;
   const boss=genFighter(B.name,lvl+3+Math.min(20,B.i*2),1.3+B.i*.04,'kidobo'); boss.art=ENEMY_ART[B.art];
   const me=playerFighter(), bdef={...boss,cls:'magus',armor:0}, pool=st.hp, cf=BOSS_CLS[state.cls]||1; let hA=me.hp, dealt=0, t=Math.random()<.5?0:1; const log=[];
-  for(let n=0;n<40&&hA>0;n++){ const att=t?boss:me, hits=CLASSES[att.cls].hits||1;
-    for(let h=0;h<hits&&hA>0;h++){ const r=strike(att,t?me:bdef,h>0); if(!t) r.dmg=Math.round(r.dmg*cf); if(t) hA=Math.max(0,hA-r.dmg); else dealt+=r.dmg; log.push({...r,side:t,hA,hB:Math.max(0,pool-dealt),extra:h>0}); }
+  for(let n=0;n<40&&hA>0&&dealt<pool;n++){ const att=t?boss:me, hits=CLASSES[att.cls].hits||1;
+    for(let h=0;h<hits&&hA>0&&dealt<pool;h++){ const r=strike(att,t?me:bdef,h>0); if(!t){ r.dmg=Math.min(Math.round(r.dmg*cf),pool-dealt); } if(t) hA=Math.max(0,hA-r.dmg); else dealt+=r.dmg; log.push({...r,side:t,hA,hB:Math.max(0,pool-dealt),extra:h>0}); }
     t=1-t; }
   dealt=Math.min(dealt,pool); const bots=raidBots(); RAID_KC.at=0;
   const x=Math.max(5,Math.round(xpNeed(state.level)*.02*xpMult())); gainXp(x); recordRaidHit(dealt); track('raid',1); save();
@@ -5838,7 +5839,7 @@ document.addEventListener('click',e=>{
     case 'nhhide': if(state.nh){ state.nh.hide=1; save(); render(); } return;
     case 'nhshow': if(state.nh){ state.nh.hide=0; save(); render(); } return;
     case 'inspect': hideTip(); openInspect(id); return;
-    case 'bosshit': bossAttack(el.dataset.pog); return;
+    case 'bosshit': if(el.disabled) return; el.disabled=true; bossAttackFresh(el.dataset.pog); return;
     case 'bossclaim': claimBoss(); return;
     case 'arenatab': arenaTab=el.dataset.t; render(); window.scrollTo(0,0); return;
     case 'kaztab': kazTab=el.dataset.t; render(); window.scrollTo(0,0); return;
@@ -6372,18 +6373,20 @@ function installCard(){
 /* ---------- city boss: every hit lands in world_boss_hits, the board is summed here ---------- */
 const BB={wk:null,rows:[],at:0,busy:false};
 async function loadBoss(){ if(!SB||!ONLINE.user||!state||BB.busy) return; BB.busy=true;
-  try{ const wk=weekKey(); const {data,error}=await SB.from('world_boss_hits').select('char_id,name,cls,level,dmg').eq('week',wk).limit(20000); BB.at=now(); if(error){ console.warn(error); return; }
-    const m={}; for(const h of data){ const r=m[h.char_id]||(m[h.char_id]={key:'p-'+h.char_id,cid:h.char_id,name:h.name,cls:h.cls,level:h.level,dmg:0}); r.dmg+=h.dmg; r.level=Math.max(r.level,h.level); }
-    BB.rows=Object.values(m); BB.wk=wk; if(view==='kazamata'&&kazTab==='boss'&&!battle) render(); }
+  try{ const wk=weekKey(); const {data,error}=await SB.from('world_boss_hits').select('id,char_id,name,cls,level,dmg').eq('week',wk).order('id',{ascending:true}).limit(20000); BB.at=now(); if(error){ console.warn(error); return; }
+    const m={}; let tot=0, mx=BOSS_HP_BASE; for(const h of data){ let r=m[h.char_id]; if(!r){ r=m[h.char_id]={key:'p-'+h.char_id,cid:h.char_id,name:h.name,cls:h.cls,level:h.level,dmg:0}; if(mx-tot>mx*.5) mx+=(h.level||1)*BOSS_HP_PER_LVL; } r.dmg+=h.dmg; tot+=h.dmg; r.level=Math.max(r.level,h.level); }
+    BB.rows=Object.values(m); BB.max=mx; BB.wk=wk; if(view==='kazamata'&&kazTab==='boss'&&!battle) render(); }
   finally{ BB.busy=false; } }
 function bossBoard(){ const wk=weekKey(); if(BB.wk!==wk||now()-BB.at>20000) setTimeout(loadBoss,0);
   const rows=(BB.wk===wk?BB.rows:[]).map(r=>({...r,me:r.cid===state.cid})), local=(state.bossDmg&&state.bossDmg[wk])||0, mine=rows.find(r=>r.me);
   if(mine) mine.dmg=Math.max(mine.dmg,local); else if(local) rows.push({key:'me',cid:state.cid,name:state.name,cls:state.cls,level:state.level,dmg:local,me:true});
-  return bossBoardOf(rows); }
+  return bossBoardOf(rows,BB.wk===wk&&BB.max?BB.max:null); }
+async function bossAttackFresh(pay){ if(SB&&ONLINE.user){ if(BB.busy){ for(let i=0;i<20&&BB.busy;i++) await new Promise(r=>setTimeout(r,150)); } BB.at=0; await loadBoss(); if(bossBoard().dead){ toast(HT('A főgonoszt közben legyőzték!','The boss has just been defeated!')); render(); return; } } bossAttack(pay); }
 async function recordBossHit(dealt){ const wk=weekKey(); state.bossDmg=state.bossDmg||{}; state.bossDmg[wk]=(state.bossDmg[wk]||0)+dealt; save(); if(!ONLINE.user) return;
   await flushCloud();
   const {error}=await SB.from('world_boss_hits').insert({week:wk,char_id:state.cid,user_id:ONLINE.user.id,name:state.name,cls:state.cls,level:state.level,dmg:dealt});
-  if(error){ console.warn(error); toast(/relation|does not exist|schema cache|world_boss/i.test(error.message||'')?'A városi főgonoszhoz frissíteni kell az adatbázist (world_boss_hits tábla).':srvMsg(error,'A sebzést most nem sikerült elküldeni.')); }
+  if(error&&/legyőzve/i.test(error.message||'')){ state.bossDmg[wk]=Math.max(0,state.bossDmg[wk]-dealt); save(); toast(HT('Valaki megelőzött: a főgonoszt közben legyőzték!','Someone beat you to it: the boss has been defeated!')); }
+  else if(error){ console.warn(error); toast(/relation|does not exist|schema cache|world_boss/i.test(error.message||'')?'A városi főgonoszhoz frissíteni kell az adatbázist (world_boss_hits tábla).':srvMsg(error,'A sebzést most nem sikerült elküldeni.')); }
   BB.at=0; loadBoss(); }
 /* ---------- mailbox, friends and guild chat on the server: messages table ---------- */
 const MB={items:[],sent:[],at:0,busy:false,gc:[],gcAt:0,gcCh:null,gcSig:'',seenIds:null};
