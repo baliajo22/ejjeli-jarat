@@ -771,7 +771,7 @@ body.modal-open{overflow:hidden}
 .shop-pack .per{font-size:12px;color:var(--muted)}
 .shop-pack .tag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);white-space:nowrap;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;background:var(--sodium);color:#1b1206}
 .shop-pack .btn{width:100%}
-.shop-ok{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;color:var(--text);background:none;border:0;padding:0;text-align:left;font-family:inherit;cursor:pointer}
+.shop-ok{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;line-height:1.45;color:var(--muted);background:none;border:0;padding:0;text-align:left;font-family:inherit;cursor:pointer}
 .shop-ok .box{flex:0 0 22px;height:22px;border-radius:6px;border:2px solid var(--sodium);display:grid;place-items:center;color:#1b1206;font-weight:800}
 .shop-ok.on .box{background:var(--sodium)}
 .shop-start{flex-direction:row;justify-content:space-between;text-align:left;padding:16px 14px 12px;margin:6px 0 2px;background:linear-gradient(135deg,rgba(242,163,58,.16),rgba(242,163,58,.03) 60%),var(--panel)}
@@ -5961,7 +5961,7 @@ document.addEventListener('click',e=>{
     case 'shop': openShop(); return;
     case 'shopok': SHOP.ok=!SHOP.ok; openShop(); return;
     case 'shopsel': SHOP.sel=el.dataset.id; SHOP.picked=1; openShop(); return;
-    case 'shopbuy': if(SHOP.sel!==el.dataset.id){ SHOP.sel=el.dataset.id; SHOP.picked=1; openShop(); return; } if(!SHOP.ok){ toast('Előbb pipáld ki a feltételeket.'); const o=$('.shop-ok'); if(o){ o.classList.remove('nudge'); void o.offsetWidth; o.classList.add('nudge'); } return; } shopBuy(el.dataset.id); return;
+    case 'shopbuy': if(SHOP.sel!==el.dataset.id){ SHOP.sel=el.dataset.id; SHOP.picked=1; openShop(); return; } if(!SHOP.ok){ toast(HT('Egy pipa, és mehet! 👇','One tick and you\'re good to go! 👇')); const o=$('.shop-ok'); if(o){ o.classList.remove('nudge'); void o.offsetWidth; o.classList.add('nudge'); } return; } shopBuy(el.dataset.id); return;
     case 'delacct': openDelAcct(); return;
     case 'delacct-go': doDelAcct(); return;
     case 'invcopy': { const i=$('#invlink'); if(!i) return; const ok=()=>toast('Link másolva! Küldd el a barátaidnak.'); if(navigator.clipboard) navigator.clipboard.writeText(i.value).then(ok,()=>{ i.select(); document.execCommand('copy'); ok(); }); else { i.select(); document.execCommand('copy'); ok(); } evt('ref_share',{m:'copy'}); } return;
@@ -6579,7 +6579,7 @@ function openShop(){ if(SB&&ONLINE.guest&&!ONLINE.user&&state){ openGuestSave('s
   <button class="ins-x" data-act="closemg" aria-label="Bezárás">×</button><span class="label">${pogIc()}Pogácsabolt</span><h2>Bűvös pogácsa</h2>
   <p class="muted" style="margin:0">A pogácsát ${esc(state.name)} kapja meg, pár másodperccel a fizetés után. Most ${state.pog||0} pogácsád van.</p>
   ${starter}<div class="shop-grid">${packs}</div>
-  <button class="shop-ok${SHOP.ok?' on':''}" data-act="shopok" role="checkbox" aria-checked="${SHOP.ok}"><span class="box">${SHOP.ok?'✓':''}</span><span>Kérem, hogy a pogácsát azonnal megkapjam, és tudomásul veszem, hogy ezzel elveszítem a 14 napos elállási jogomat. Elfogadom a <a href="aszf.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">vásárlási feltételeket</a>.</span></button>
+  <button class="shop-ok${SHOP.ok?' on':''}" data-act="shopok" role="checkbox" aria-checked="${SHOP.ok}"><span class="box">${SHOP.ok?'✓':''}</span><span>${HT('Elfogadom a','I accept the')} <a href="aszf.html" target="_blank" rel="noopener" onclick="event.stopPropagation()">${HT('vásárlási feltételeket','terms of purchase')}</a>. ${HT('Kérem, hogy a pogácsa azonnal a fiókomba kerüljön. Tudom, hogy jóváírás után a vásárlás nem vonható vissza.','Deliver my scones right away. I understand that once they are added, the purchase can\'t be undone.')}</span></button>
   <p class="shop-fine">A fizetés a Stripe biztonságos oldalán történik, kártyával, Apple Pay-jel vagy Google Pay-jel. Az árak az áfát tartalmazzák. 18 év alatt csak szülői engedéllyel vásárolj.</p></div></div>`; }
 async function shopBuy(id){ if(SHOP.busy||!SHOP.ok) return; SHOP.busy=true; openShop(); toast('Fizetési oldal megnyitása…');
   try{ const {data,error}=await SB.functions.invoke('bolt',{body:{action:'checkout',pack:id,char:state.cid,consent:true,lang:document.documentElement.lang==='en'?'en':'hu'}});
