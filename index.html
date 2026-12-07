@@ -6563,7 +6563,10 @@ function starterCheck(){ if(SHOP.start!==null||SHOP.chk||!SB||!ONLINE.user) retu
   Promise.resolve().then(()=>SB.from('purchases').select('id').eq('user_id',ONLINE.user.id).eq('pack','start').in('status',['paid','refunded','disputed']).limit(1))
     .then(({data,error})=>{ SHOP.chk=0; if(error) return; SHOP.start=!!(data&&data.length); if(!SHOP.start&&!SHOP.picked) SHOP.sel='start'; else if(SHOP.start&&SHOP.sel==='start') SHOP.sel='p80'; if($('.shop-grid')) openShop(); })
     .catch(()=>{ SHOP.chk=0; }); }
-function openShop(){ if(SB&&ONLINE.guest&&!ONLINE.user&&state){ openGuestSave('shop'); return; } if(!SB||!ONLINE.user||!state){ toast('A pogácsabolthoz jelentkezz be.'); return; }
+// Google Play app (TWA): digital goods may only be sold through Play billing there, so the Stripe scone shop is hidden inside the app
+const IS_TWA=(()=>{ try{ if(String(document.referrer).startsWith('android-app://')) sessionStorage.setItem('nl-twa','1'); return sessionStorage.getItem('nl-twa')==='1'; }catch(e){ return String(document.referrer).startsWith('android-app://'); } })();
+function openShop(){ if(IS_TWA){ toast(HT('A pogácsabolt az alkalmazásban nem érhető el. Pogácsát játék közben is szerezhetsz: küldetésekből, napi jutalmakból és a szerencsekeréken.','The scone shop isn\'t available in the app. You can still earn scones by playing: quests, daily rewards and the wheel.')); return; }
+  if(SB&&ONLINE.guest&&!ONLINE.user&&state){ openGuestSave('shop'); return; } if(!SB||!ONLINE.user||!state){ toast('A pogácsabolthoz jelentkezz be.'); return; }
   starterCheck();
   const son=SHOP.sel==='start';
   const starter=SHOP.start===false?`<div class="shop-pack shop-start${son?' sel':''}" data-act="shopsel" data-id="start" role="radio" aria-checked="${son}" tabindex="0"><span class="tag">Egyszeri ajánlat</span>
