@@ -787,6 +787,30 @@ body.modal-open{overflow:hidden}
 .bf-card h3{margin:0 0 4px;font-size:18px}.bf-card h3 s{color:var(--muted);font-weight:500;font-size:15px}.bf-card h3 b{color:#ffc56a}
 .bf-card p{margin:0;font-size:13px;color:var(--muted)}.bf-row{gap:10px;align-items:center}.bf-btn{flex:0 0 auto;width:auto}
 html.in-play .bf-card{display:none!important}
+.veh-card.veh-cta{position:relative;overflow:hidden;border-style:solid!important;border-color:#f2a33a;background:linear-gradient(100deg,rgba(242,163,58,.22),rgba(242,163,58,.05) 55%,transparent),var(--concrete)!important;animation:vehPulse 2.2s ease-in-out infinite;grid-template-columns:64px 1fr auto}
+.veh-card.veh-cta::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,230,180,.22) 50%,transparent 65%);transform:translateX(-120%);animation:vehShine 3.6s ease-in-out infinite;pointer-events:none}
+.veh-card.veh-cta.expired{border-color:var(--bad);background:linear-gradient(100deg,rgba(236,101,82,.24),rgba(236,101,82,.05) 55%,transparent),var(--concrete)!important;animation-name:vehPulseR}
+.veh-cta .veh-pic{position:relative;width:64px;height:64px}
+.veh-cta .itile{width:64px!important;height:64px!important;opacity:1!important;animation:vehBob 1.4s ease-in-out infinite}
+.veh-badge{position:absolute;right:-6px;bottom:-4px;font:800 12px/1 var(--f-body);color:#0e2a18;background:#58e38c;padding:3px 6px;border-radius:999px;box-shadow:0 2px 6px rgba(0,0,0,.5)}
+.veh-cta .label{color:#ffcb6b;font-size:12px}
+.veh-cta.expired .label{color:#ff8f80}
+.veh-cta .veh-name{font-size:16px}
+.veh-save{display:flex;align-items:center;gap:5px;font-size:12.5px;color:#e8e2d4;margin-top:2px}.veh-save s{color:var(--muted)}.veh-save b{color:#58e38c}.veh-save .ic{width:14px;height:14px}
+.veh-cta .veh-go.btn{pointer-events:none;white-space:nowrap}
+@keyframes vehPulse{0%,100%{box-shadow:0 0 0 0 rgba(242,163,58,.0),0 0 14px rgba(242,163,58,.25)}50%{box-shadow:0 0 0 5px rgba(242,163,58,.18),0 0 26px rgba(242,163,58,.5)}}
+@keyframes vehPulseR{0%,100%{box-shadow:0 0 0 0 rgba(236,101,82,0),0 0 14px rgba(236,101,82,.25)}50%{box-shadow:0 0 0 5px rgba(236,101,82,.18),0 0 26px rgba(236,101,82,.5)}}
+@keyframes vehShine{0%,55%{transform:translateX(-120%)}85%,100%{transform:translateX(120%)}}
+@keyframes vehBob{0%,100%{transform:translateY(0) rotate(-2deg)}50%{transform:translateY(-3px) rotate(2deg)}}
+@media (max-width:420px){.veh-card.veh-cta{grid-template-columns:56px 1fr;}.veh-cta .veh-pic,.veh-cta .itile{width:56px!important;height:56px!important}.veh-cta .veh-go{grid-column:1/-1;justify-self:stretch;justify-content:center}}
+@media (prefers-reduced-motion:reduce){.veh-card.veh-cta,.veh-card.veh-cta::after,.veh-cta .itile{animation:none!important}}
+.nh-mini.nh-slim{display:flex;width:100%;max-width:1100px;margin:0 auto 14px;box-sizing:border-box;align-items:center;gap:10px;padding:10px 14px;border-radius:14px;border:1px solid rgba(242,163,58,.7);background:linear-gradient(140deg,#2a1640,#151a36 60%,#3a1a12);color:#fff;text-align:left;box-shadow:0 0 16px rgba(242,163,58,.25)}
+.nh-st{font:400 20px/1 Bangers,Impact,sans-serif;letter-spacing:1px;color:#ffcb6b;white-space:nowrap}
+.nh-sbar{flex:1;min-width:40px;height:7px;border-radius:4px;background:rgba(255,255,255,.12);overflow:hidden}.nh-sbar i{display:block;height:100%;background:linear-gradient(90deg,#f2a33a,#ffcb6b);border-radius:4px}
+.nh-slim b{font-size:14px}
+.nh-sclaim{font-size:11.5px;font-weight:800;color:#1b1206;background:#ffcb6b;padding:3px 8px;border-radius:999px;white-space:nowrap;animation:pulse 1.6s ease-in-out infinite}
+.nh-chev{font-size:16px;color:#ffcb6b}
+.nh-x{width:30px;height:30px;border-radius:50%;background:rgba(255,255,255,.08)!important;color:#ffcb6b!important;font-size:15px!important;display:grid;place-items:center;top:-6px!important;right:-6px!important;padding:0!important}
 .emb-props{display:flex;flex-direction:column;gap:8px}.emb-prop{display:flex;align-items:center;gap:10px}
 .emb-prev{display:flex;align-items:center;gap:12px}
 .emb-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(46px,1fr));gap:6px}
@@ -4327,7 +4351,7 @@ NEWS.unshift({id:'2026-12-09-hajnal',d:HT('december 9.','9 December'),items:[
     ['🌅',HT('17 új kazamata a 300. szintig','17 new dungeons up to level 300'),HT('A Hajnal folytatódik a 200. szintig (A Dél Kapuja), utána egy új világ nyílik: az Alkony, tíz kazamatával. Mind saját festett szörnyekkel. A 70-es kazamatától erősebbek az ellenfelek, a 200-astól még inkább.','The Dawn continues to level 200 (The Gate of Noon), then a new world opens: the Dusk, with ten dungeons, all with their own painted monsters. From the level-70 dungeon foes are tougher, and from level 200 even more.')],
     ['🎒',HT('81 új tárgy, jobb zsákmány','81 new items, better loot'),HT('132-féle tárgy festett képpel. A zsákmányon gyakrabban jön a kasztodnak hasznos stat és a Kitartás, a boltban pedig néha Szerencsés lelet vár.','132 kinds of items with painted art. Loot rolls your class’s stats and Stamina more often, and the shop sometimes has a Lucky find.')],
     ['🛡️',HT('Festett céhcímerek','Painted guild crests'),HT('12 szín, 16 jel és 6 keret közül választhatsz. A vezető a Címer gombbal bármikor átalakíthatja 2 pogácsáért a céhkasszából (az első váltás ingyenes), a tisztek pedig javasolhatnak neki.','Pick from 12 colours, 16 symbols and 6 frames. The leader can restyle it any time with the Crest button for 2 scones from the guild treasury (the first change is free), and officers can suggest ideas.')],
-    ['🎨',HT('Festett ikonok','Painted icons'),HT('Új menü, festett ikonok mindenhol és fagyos szerencsekerék.','A new menu, painted icons everywhere and a frosty wheel of fortune.')],
+    ['🎨',HT('Festett ikonok','Painted icons'),HT('Új menü, festett ikonok mindenhol, fagyos szerencsekerék, összecsukható Első éjszaka kártya, és jól látható jelzés, ha még gyalog jársz.','A new menu, painted icons everywhere, a frosty wheel of fortune, a foldable First Night card, and a clear hint when you’re still on foot.')],
     ['⏱️',HT('Egyensúly','Balance'),HT('Az 50. szint fölött a küldetések lassabbak (a 70. szintre legfeljebb 20 perc), de a jutalom és a kávé is arányosan nő.','Above level 50 jobs take longer (up to 20 minutes by level 70), but pay and coffee grow with them.')]]});
 const NEWS_KEY='ej-news-hide';
 let NEWS_SHOWN=false;
@@ -4397,9 +4421,9 @@ function nhClaim(k){ const t=NH.find(x=>x.k===k); if(!t||!nhOn()||!nhDone(t)||st
   const all=NH.every(x=>state.nh.cl[x.k]); if(all) state.nh.fin=1; save(); render();
   toast(all?HT('Az Első éjszaka kész! Igazi éjjeli lény lettél. 🌙'+got,'First Night complete! You\'re a real creature of the night. 🌙'+got):HT('Jutalom átvéve!','Reward claimed!')+got); }
 function nhCard(){ if(!nhOn()) return ''; const n=state.nh, d=NH.filter(t=>n.cl[t.k]).length, cur=NH.find(t=>!n.cl[t.k]), left=Math.max(1,Math.ceil((n.at+NH_DAYS*864e5-now())/36e5));
-  if(n.hide) return `<button class="nh-mini" data-act="nhshow">${ic('fame')}<b>${HT('Első éjszaka','First Night')}</b> ${d}/${NH.length}${nhClaimable()?'<span class="dot"></span>':''}</button>`;
+  if(n.hide) return `<button class="nh-mini nh-slim" data-act="nhshow" aria-expanded="false"><span class="nh-st">${HT('Első éjszaka','First Night')}</span><span class="nh-sbar"><i style="width:${Math.round(100*d/NH.length)}%"></i></span><b class="mono">${d}/${NH.length}</b>${nhClaimable()?`<span class="nh-sclaim">${HT('Jutalom vár!','Reward ready!')}</span>`:''}<span class="nh-chev" aria-hidden="true">▾</span></button>`;
   return `<section class="nh-card"><div class="nh-glow"></div><div class="nh-head"><div><span class="nh-tag">${HT('ÚJ HŐSÖKNEK','FOR NEW HEROES')} · ${HT(`még ${left} óra`,`${left}h left`)}</span><h3>${HT('Első éjszaka','First Night')}</h3><p>${HT('Teljesítsd mind a 6 feladatot, a végén egy kasztodhoz illő lila tárgy vár!','Finish all 6 tasks for an epic item made for your class!')}</p></div>
-    <div class="nh-ring" style="--p:${d/NH.length}"><b>${d}/${NH.length}</b></div><button class="nh-x" data-act="nhhide" aria-label="${HT('Összecsukás','Collapse')}">–</button></div>
+    <div class="nh-ring" style="--p:${d/NH.length}"><b>${d}/${NH.length}</b></div><button class="nh-x" data-act="nhhide" aria-expanded="true" aria-label="${HT('Összecsukás','Collapse')}">▴</button></div>
     <div class="nh-bar"><i style="width:${Math.round(100*d/NH.length)}%"></i></div>
     <ol class="nh-list">${NH.map(t=>{ const ok=nhDone(t), cl=!!n.cl[t.k], now_=t===cur;
       return `<li class="${cl?'cl':ok?'ok':now_?'now':''}"><span class="nh-ck">${cl?'✓':ok?'!':''}</span><span class="nh-t">${HT(t.hu,t.en)}${now_&&!ok?`<span class="nh-now">${HT('MOST','NOW')}</span>`:''}</span><span class="nh-rw">${nhRwTxt(t.rw)}</span>
@@ -4558,9 +4582,10 @@ function vehicleCard(){
     <span class="veh-left"><span class="label">Még</span><b class="mono">${fmtLeft(r.until-now())}</b></span></button>`;
   const best=VEHICLES.filter(x=>!x.coffee&&x.price<=state.gold&&(x.pog||0)<=(state.pog||0)).pop(), cheap=VEHICLES[0], show=best||cheap;
   const exp=r&&r.id?VEHICLES.find(x=>x.id===r.id):null;
-  return `<button class="veh-card ${exp?'expired':'none'}" data-act="gogarage"><span class="itile t1">${svg(VEH_ART[(exp||show).id])}</span>
-    <span class="veh-body"><span class="label">${ic(exp?'clock':'wheel')}${exp?'Lejárt a járműved':'Gyalog jársz'}</span><b class="veh-name">${exp?`${exp.name} · újítsd meg`:`${show.name}: −${Math.round(show.red*100)}% útidő`}</b><span class="note">${exp?'Nélküle minden út hosszabb.':best?(best.pog?`${best.price?fmt(best.price)+' Ft + ':''}${best.pog} pogácsa, 7 napra.`:'Erre már van pénzed a Garázsban.'):`${VEHICLES[0].price} Ft-tól bérelhetsz járművet a Garázsban.`}</span></span>
-    <span class="veh-go">Garázs →</span></button>`;
+  const vv=exp||show, md=questMaxDur(state.level), saved=`<span class="veh-save">${ic('clock')}${HT('Leghosszabb feladat','Longest job')}: <s>${fmtDur(md)}</s> → <b>${fmtDur(Math.round(md*(1-vv.red)))}</b></span>`;
+  return `<button class="veh-card veh-cta ${exp?'expired':'none'}" data-act="gogarage"><span class="veh-pic"><span class="itile t2">${svg(VEH_ART[vv.id])}</span><span class="veh-badge">−${Math.round(vv.red*100)}%</span></span>
+    <span class="veh-body"><span class="label">${ic(exp?'clock':'wheel')}${exp?'Lejárt a járműved':'Gyalog jársz'}</span><b class="veh-name">${exp?`${exp.name} · újítsd meg`:`${show.name}: −${Math.round(show.red*100)}% útidő`}</b>${saved}<span class="note">${exp?'Nélküle minden út hosszabb.':best?(best.pog?`${best.price?fmt(best.price)+' Ft + ':''}${best.pog} pogácsa, 7 napra.`:'Erre már van pénzed a Garázsban.'):`${VEHICLES[0].price} Ft-tól bérelhetsz járművet a Garázsban.`}</span></span>
+    <span class="veh-go btn small primary">${HT('Garázs','Garage')} →</span></button>`;
 }
 function vehicleLine(){
   const v=activeVeh(), r=state.vehicle;
