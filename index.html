@@ -3319,6 +3319,8 @@ function readRoster(){ try{ const r=JSON.parse(localStorage.getItem(ROSTER_KEY)|
 function writeRoster(r){ try{ localStorage.setItem(ROSTER_KEY,JSON.stringify(r)); }catch(e){} }
 function readChar(id){ try{ const s=localStorage.getItem(CHAR_PREFIX+id); return s?JSON.parse(s):null; }catch(e){ return null; } }
 // remember that this hero plays from the Google Play app (for the admin tester list); refreshed at most hourly
+// hoisted check (usable before IS_TWA is set up): inside the Google Play app the scone count shows without a buy button
+function twaNow(){ try{ return String(document.referrer).startsWith('android-app://')||sessionStorage.getItem('nl-twa')==='1'; }catch(e){ return false; } }
 function twaMark(){ try{ if(!IS_TWA||!state) return; const t=now(); if(!state.twaFirst) state.twaFirst=t; if(!state.twaLast||t-state.twaLast>36e5) state.twaLast=t; }catch(e){} }
 function save(){ twaMark();
   if(!state) return;
@@ -4023,7 +4025,7 @@ function renderHud(){
     ${portrait(artOf(state.cls,sexLook(state)),frc('me','hud-port'))}
     <div class="hud-name"><b>${esc(state.name)}</b><span class="muted with-ic" style="font-size:12px">${ic('xp','ic-xp')}<span class="mono">${fmt(state.xp)}/${fmt(xpNeed(state.level))} XP</span></span>
       <div class="bar"><i style="width:${state.xp/xpNeed(state.level)*100}%"></i></div></div>
-    <div class="chips"><div class="chip-row"><span class="chip ft-chip" title="Forint">${ic('coin','ic-gold')}${fmt(state.gold)} Ft</span>${SB&&ONLINE.user?`<button class="chip pog-chip shop-chip" data-act="shop" title="Pogácsabolt" aria-label="Pogácsabolt">${pogIc()}${state.pog||0}<span class="shop-plus">+</span></button>`:`<span class="chip pog-chip" title="Bűvös pogácsa: időt spórol, azonnal harcolhatsz vele">${pogIc()}${state.pog||0}</span>`}</div><div class="chip-row">${mailBtn()}${langBtn()}<button class="chip snd" data-act="sound" title="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}" aria-label="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}">${ic(SFX.on?'snd':'mute')}</button><span class="chip" title="Kávé: ebből telik a küldetésekre">${ic('coffee','ic-coffee')}<span id="en">${state.energy}</span>/${ENERGY_MAX}</span></div></div>
+    <div class="chips"><div class="chip-row"><span class="chip ft-chip" title="Forint">${ic('coin','ic-gold')}${fmt(state.gold)} Ft</span>${SB&&ONLINE.user&&!twaNow()?`<button class="chip pog-chip shop-chip" data-act="shop" title="Pogácsabolt" aria-label="Pogácsabolt">${pogIc()}${state.pog||0}<span class="shop-plus">+</span></button>`:`<span class="chip pog-chip" title="Bűvös pogácsa: időt spórol, azonnal harcolhatsz vele">${pogIc()}${state.pog||0}</span>`}</div><div class="chip-row">${mailBtn()}${langBtn()}<button class="chip snd" data-act="sound" title="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}" aria-label="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}">${ic(SFX.on?'snd':'mute')}</button><span class="chip" title="Kávé: ebből telik a küldetésekre">${ic('coffee','ic-coffee')}<span id="en">${state.energy}</span>/${ENERGY_MAX}</span></div></div>
   </div></header>`;
 }
 function renderTabs(){
