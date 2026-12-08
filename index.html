@@ -787,6 +787,14 @@ body.modal-open{overflow:hidden}
 .bf-card h3{margin:0 0 4px;font-size:18px}.bf-card h3 s{color:var(--muted);font-weight:500;font-size:15px}.bf-card h3 b{color:#ffc56a}
 .bf-card p{margin:0;font-size:13px;color:var(--muted)}.bf-row{gap:10px;align-items:center}.bf-btn{flex:0 0 auto;width:auto}
 html.in-play .bf-card{display:none!important}
+.bag-sorts{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.bag-sl{font-size:12px;color:var(--muted);margin-right:2px}
+.bag-s{height:28px;padding:0 11px;border-radius:999px;border:0;background:rgba(255,255,255,.05);box-shadow:inset 0 0 0 1px rgba(255,255,255,.08);color:var(--muted);font:600 12.5px var(--f-body)}
+.bag-s.on{color:#fff;background:rgba(242,163,58,.2);box-shadow:inset 0 0 0 1px rgba(242,163,58,.6)}
+.btn.bag-junk{align-self:flex-start;justify-content:center;width:100%}
+.bag-junk.conf{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;padding:8px 10px;border-radius:12px;background:rgba(242,163,58,.1);box-shadow:inset 0 0 0 1px rgba(242,163,58,.4);font-size:13px}
+.bag-junk.conf span{flex:1 1 100%}
+.doll.drop-ok{box-shadow:inset 0 0 0 3px rgba(88,227,140,.55)}.doll.drop-hover{box-shadow:inset 0 0 0 3px #58e38c,0 0 24px rgba(88,227,140,.45)}
 .veh-card.veh-cta{position:relative;overflow:hidden;border-style:solid!important;border-color:#f2a33a;background:linear-gradient(100deg,rgba(242,163,58,.22),rgba(242,163,58,.05) 55%,transparent),var(--concrete)!important;animation:vehPulse 2.2s ease-in-out infinite;grid-template-columns:64px 1fr auto}
 .veh-card.veh-cta::after{content:'';position:absolute;inset:0;background:linear-gradient(110deg,transparent 35%,rgba(255,230,180,.22) 50%,transparent 65%);transform:translateX(-120%);animation:vehShine 3.6s ease-in-out infinite;pointer-events:none}
 .veh-card.veh-cta.expired{border-color:var(--bad);background:linear-gradient(100deg,rgba(236,101,82,.24),rgba(236,101,82,.05) 55%,transparent),var(--concrete)!important;animation-name:vehPulseR}
@@ -3310,7 +3318,9 @@ const ROSTER_KEY='ejjeli-jarat-roster', CHAR_PREFIX='ejjeli-jarat-char-', MAX_CH
 function readRoster(){ try{ const r=JSON.parse(localStorage.getItem(ROSTER_KEY)||'null'); if(r&&Array.isArray(r.ids)) return r; }catch(e){} return {current:null,ids:[]}; }
 function writeRoster(r){ try{ localStorage.setItem(ROSTER_KEY,JSON.stringify(r)); }catch(e){} }
 function readChar(id){ try{ const s=localStorage.getItem(CHAR_PREFIX+id); return s?JSON.parse(s):null; }catch(e){ return null; } }
-function save(){
+// remember that this hero plays from the Google Play app (for the admin tester list); refreshed at most hourly
+function twaMark(){ try{ if(!IS_TWA||!state) return; const t=now(); if(!state.twaFirst) state.twaFirst=t; if(!state.twaLast||t-state.twaLast>36e5) state.twaLast=t; }catch(e){} }
+function save(){ twaMark();
   if(!state) return;
   if(ONLINE.guest&&!ONLINE.user) state.guest=1; else if(state.guest&&ONLINE.user&&!ONLINE.guest) delete state.guest;
   if(state._g==null) state._g=state.gold; if(state.gold>state._g) track('gold',state.gold-state._g); state._g=state.gold;
@@ -4354,6 +4364,7 @@ const NEWS=[
 NEWS.unshift({id:'2026-12-09-hajnal',d:HT('december 9.','9 December'),items:[
     ['🌅',HT('17 új kazamata a 300. szintig','17 new dungeons up to level 300'),HT('A Hajnal folytatódik a 200. szintig (A Dél Kapuja), utána egy új világ nyílik: az Alkony, tíz kazamatával. Mind saját festett szörnyekkel. A 70-es kazamatától erősebbek az ellenfelek, a 200-astól még inkább.','The Dawn continues to level 200 (The Gate of Noon), then a new world opens: the Dusk, with ten dungeons, all with their own painted monsters. From the level-70 dungeon foes are tougher, and from level 200 even more.')],
     ['🎒',HT('81 új tárgy, jobb zsákmány','81 new items, better loot'),HT('132-féle tárgy festett képpel. A zsákmányon gyakrabban jön a kasztodnak hasznos stat és a Kitartás, a boltban pedig néha Szerencsés lelet vár.','132 kinds of items with painted art. Loot rolls your class’s stats and Stamina more often, and the shop sometimes has a Lucky find.')],
+    ['🎒',HT('Hátizsák','Backpack'),HT('Rendezheted ritkaság szerint, vagy úgy, hogy elöl legyenek a mostaninál jobb tárgyak. A közönséges tárgyakat egy gombbal eladhatod, és gépen egérrel ráhúzhatod a tárgyat a hősre, vagy vissza a hátizsákba.','Sort by rarity or put items better than yours first. Sell all commons with one button, and on desktop drag items onto your hero or back into the backpack.')],
     ['🛡️',HT('Festett céhcímerek','Painted guild crests'),HT('12 szín, 16 jel és 6 keret közül választhatsz. A vezető a Címer gombbal bármikor átalakíthatja 2 pogácsáért a céhkasszából (az első váltás ingyenes), a tisztek pedig javasolhatnak neki.','Pick from 12 colours, 16 symbols and 6 frames. The leader can restyle it any time with the Crest button for 2 scones from the guild treasury (the first change is free), and officers can suggest ideas.')],
     ['🎨',HT('Festett ikonok','Painted icons'),HT('Új menü, festett ikonok mindenhol, fagyos szerencsekerék, összecsukható Első éjszaka kártya, és jól látható jelzés, ha még gyalog jársz.','A new menu, painted icons everywhere, a frosty wheel of fortune, a foldable First Night card, and a clear hint when you’re still on foot.')],
     ['⏱️',HT('Egyensúly','Balance'),HT('Az 50. szint fölött a küldetések lassabbak (a 70. szintre legfeljebb 20 perc), de a jutalom és a kávé is arányosan nő.','Above level 50 jobs take longer (up to 20 minutes by level 70), but pay and coffee grow with them.')]]});
@@ -4527,7 +4538,7 @@ function renderKarakter(){
   const dslot=k=>{ const it=state.equip[k]; return `<div class="dslot" data-drop="slot:${k}" ${it?`data-tip="eq:${k}" data-drag="eq:${k}"`:''}>${it?itemTile(it):emptyTile(k)}<span class="dslot-l">${SLOT_NAME[k]}</span></div>`; };
   const w=state.equip.fegyver;
   let html=`<section class="card stack">
-    <div class="doll">${dollFrame('me')}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
+    <div class="doll" data-drop="hero">${dollFrame('me')}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
       <div class="doll-col">${DOLL_LEFT.map(dslot).join('')}<button class="look-edit" data-act="lookopen" title="Kinézet: nem, skin, cím" aria-label="Kinézet szerkesztése"><svg viewBox="0 0 24 24" aria-hidden="true"><defs><linearGradient id="lkg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe7a1"/><stop offset="1" stop-color="#e2a42d"/></linearGradient></defs><path d="M4 20l1.2-4.6L15.6 5a2 2 0 012.8 0l.6.6a2 2 0 010 2.8L8.6 18.8z" fill="url(#lkg)" stroke="#5a3a08" stroke-width="1.1" stroke-linejoin="round"/><path d="M14.2 6.4l3.4 3.4" stroke="#5a3a08" stroke-width="1.1"/><path d="M4 20l1.2-4.6 3.4 3.4z" fill="#2a1a05"/></svg></button></div>
       <div class="doll-center">
         ${livePortrait()}
@@ -4557,9 +4568,20 @@ function renderKarakter(){
   return colA+colB+html;
 }
 /* backpack: a grid of tiles, tap one for the details and the actions */
-const BAG={sel:null,f:'all'}, BAG_F={all:null,fegyver:['fegyver'],ruha:['fej','test','kesztyu','cipo','ov'],ekszer:['nyaklanc','gyuru','kabala']};
+const BAG={sel:null,f:'all',sort:(()=>{ try{ return localStorage.getItem('ej-bagsort')||'new'; }catch(e){ return 'new'; } })(),conf:0}, BAG_F={all:null,fegyver:['fegyver'],ruha:['fej','test','kesztyu','cipo','ov'],ekszer:['nyaklanc','gyuru','kabala']};
+// the backpack in the order the player sees it (filter + sort); the item sheet steps through this list
+function bagList(){ const F=BAG_F[BAG.f], L=(F?state.inv.filter(it=>F.includes(it.slot)):state.inv.slice()), gain=it=>itemScore(it)-itemScore(state.equip[it.slot]);
+  if(BAG.sort==='rar') L.sort((a,b)=>b.rar-a.rar||b.lvl-a.lvl);
+  else if(BAG.sort==='up') L.sort((a,b)=>gain(b)-gain(a));
+  return L; }
+const bagJunk=()=>state.inv.filter(it=>it.rar===0&&!(itemScore(it)>itemScore(state.equip[it.slot])));
+function bagTools(){ const sorts=[['new',HT('Alap','Default')],['rar',HT('Ritkaság','Rarity')],['up',HT('Jobb elöl','Best first')]].map(([k,l])=>`<button class="bag-s ${BAG.sort===k?'on':''}" data-act="bagsort" data-t="${k}" aria-pressed="${BAG.sort===k}">${l}</button>`).join('');
+  const J=bagJunk(), sum=J.reduce((a,it)=>a+Math.round(it.price*.4),0);
+  const sell=!J.length?'':BAG.conf?`<div class="bag-junk conf"><span>${HT(`Biztosan eladod mind a ${J.length} közönséges tárgyat ${fmt(sum)} Ft-ért?`,`Sell all ${J.length} common items for ${fmt(sum)} Ft?`)}</span><button class="btn small primary" data-act="bagsellc">${HT('Igen, eladom','Yes, sell')}</button><button class="btn small" data-act="bagsellx">${HT('Mégse','Cancel')}</button></div>`
+    :`<button class="btn small bag-junk" data-act="bagsellc">${ic('coin','ic-gold')}${HT(`Közönségesek eladása (${J.length}) · ${fmt(sum)} Ft`,`Sell commons (${J.length}) · ${fmt(sum)} Ft`)}</button>`;
+  return `<div class="bag-sorts" role="group" aria-label="${HT('Rendezés','Sort')}"><span class="bag-sl">${HT('Rendezés','Sort')}</span>${sorts}</div>${sell}`; }
 function bagCard(){
-  const inv=state.inv, n=inv.length, full=n>=INV_MAX, F=BAG_F[BAG.f], list=F?inv.filter(it=>F.includes(it.slot)):inv;
+  const inv=state.inv, n=inv.length, full=n>=INV_MAX, F=BAG_F[BAG.f], list=bagList();
   const cnt=k=>BAG_F[k]?inv.filter(it=>BAG_F[k].includes(it.slot)).length:n;
   const chips=[['all','Mind'],['fegyver','Fegyver'],['ruha','Ruha'],['ekszer','Ékszer']].map(([k,l])=>`<button class="bag-f ${BAG.f===k?'on':''}" data-act="bagf" data-t="${k}" aria-pressed="${BAG.f===k}">${l}<span>${cnt(k)}</span></button>`).join('');
   const tile=it=>{ const up=itemScore(it)>itemScore(state.equip[it.slot]);
@@ -4567,7 +4589,7 @@ function bagCard(){
   const empty=F?0:Math.max(0,INV_MAX-n);
   let h=`<section class="card bag" data-drop="bag"><div class="row between"><span class="label">${ic('bag')}Hátizsák</span><span class="bag-cap ${full?'full':''}"><i style="width:${n/INV_MAX*100}%"></i><b class="mono">${n}/${INV_MAX}</b></span></div>`;
   if(!n) return h+`<p class="muted" style="margin:8px 0 0">Üres. Tárgyakat küldetésekből és a boltból szerezhetsz.</p></section>`;
-  h+=`<div class="bag-fs" role="group" aria-label="Szűrés">${chips}</div><div class="bag-grid">${list.map(tile).join('')}${'<span class="bag-cell empty" aria-hidden="true"></span>'.repeat(empty)}</div>`;
+  h+=`<div class="bag-fs" role="group" aria-label="Szűrés">${chips}</div>${bagTools()}<div class="bag-grid">${list.map(tile).join('')}${'<span class="bag-cell empty" aria-hidden="true"></span>'.repeat(empty)}</div>`;
   if(F&&!list.length) h+=`<p class="note" style="margin:0">Ebben a csoportban nincs tárgyad.</p>`;
   h+=`<p class="note" style="margin:0">${HOVER?'Vidd az egeret egy tárgyra a részletekért, kattints rá, ha fel akarod venni vagy eladnád.':'Koppints egy tárgyra, és megjelenik, mit tehetsz vele.'} A ▲ jel azt mutatja, hogy jobb, mint ami rajtad van.</p>`;
   return h+`</section>`;
@@ -5730,7 +5752,7 @@ function doXmas(id,pay){ if(state.active) return toast('Úton vagy egy küldeté
 let drag=null, suppressClick=false;
 function dragItem(src){ const [t,id]=src.split(':'); return t==='eq'?state.equip[id]:state.inv.find(x=>x.id===id); }
 document.addEventListener('pointerdown',e=>{
-  if(e.button>0) return; const h=e.target.closest('[data-drag]'); if(!h||e.target.closest('button')) return;
+  if(e.button>0) return; const h=e.target.closest('[data-drag]'), b=e.target.closest('button'); if(!h||(b&&!(b===h&&e.pointerType==='mouse'))) return;   // bag items are buttons: with a mouse they can be dragged too
   if(e.pointerType==='mouse') e.preventDefault();
   drag={src:h.dataset.drag,x:e.clientX,y:e.clientY,started:false};
 });
@@ -5741,7 +5763,7 @@ document.addEventListener('pointermove',e=>{
     const it=dragItem(drag.src); if(!it){ drag=null; return; }
     drag.started=true; drag.item=it; hideTip(); document.body.classList.add('dragging');
     drag.ghost=document.createElement('div'); drag.ghost.className='drag-ghost'; drag.ghost.innerHTML=itemTile(it); document.body.appendChild(drag.ghost);
-    document.querySelectorAll('[data-drop]').forEach(t=>{ const v=t.dataset.drop; if((v==='bag'&&drag.src.startsWith('eq'))||(v==='slot:'+it.slot&&drag.src.startsWith('inv'))) t.classList.add('drop-ok'); });
+    document.querySelectorAll('[data-drop]').forEach(t=>{ const v=t.dataset.drop; if((v==='bag'&&drag.src.startsWith('eq'))||((v==='slot:'+it.slot||v==='hero')&&drag.src.startsWith('inv'))) t.classList.add('drop-ok'); });
   }
   drag.ghost.style.transform=`translate(${e.clientX-28}px,${e.clientY-28}px) rotate(-6deg)`;
   document.querySelectorAll('.drop-hover').forEach(t=>t.classList.remove('drop-hover'));
@@ -5754,8 +5776,10 @@ function endDrag(e,cancel){
   d.ghost.remove(); document.body.classList.remove('dragging');
   document.querySelectorAll('.drop-ok,.drop-hover').forEach(t=>t.classList.remove('drop-ok','drop-hover'));
   if(cancel) return;
-  const tg=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-drop]'); if(!tg) return;
-  const v=tg.dataset.drop, [t,id]=d.src.split(':');
+  const el0=document.elementFromPoint(e.clientX,e.clientY); let tg=el0?.closest('[data-drop]'); if(!tg) return;
+  const [t,id]=d.src.split(':');
+  if(t==='inv'&&el0.closest('[data-drop="hero"]')) tg=el0.closest('[data-drop="hero"]');   // anywhere on the hero equips it into its own slot
+  const v=tg.dataset.drop==='hero'?'slot:'+d.item.slot:tg.dataset.drop;
   if(t==='eq'&&v==='bag'){
     if(state.inv.length>=INV_MAX){ toast('Tele a hátizsák. Adj el valamit előbb.'); return; }
     state.inv.push(state.equip[id]); state.equip[id]=null; save(); render(); sfx('cloth'); toast(`${d.item.name} a hátizsákban.`);
@@ -6154,6 +6178,10 @@ document.addEventListener('click',e=>{
     case 'train': { const k=el.dataset.s, c=statCost(state.bought[k]); if(state.gold<c) return; state.gold-=c; state.stats[k]++; state.bought[k]++; nhMark('train'); save(); render(); } break;
     case 'bagsel': hideTip(); openBagPop(id); return;
     case 'bagf': BAG.f=el.dataset.t; render(); return;
+    case 'bagsort': BAG.sort=el.dataset.t; try{ localStorage.setItem('ej-bagsort',BAG.sort); }catch(e){} render(); return;
+    case 'bagsellx': BAG.conf=0; render(); return;
+    case 'bagsellc': { if(!BAG.conf){ BAG.conf=1; render(); return; } const J=bagJunk(); BAG.conf=0; if(!J.length){ render(); return; } const sum=J.reduce((a,it)=>a+Math.round(it.price*.4),0), ids=new Set(J.map(x=>x.id));
+      state.inv=state.inv.filter(x=>!ids.has(x.id)); state.gold+=sum; track('sell',J.length); save(); render(); sfx('coin'); toast(HT(`${J.length} közönséges tárgy eladva: +${fmt(sum)} Ft`,`${J.length} common items sold: +${fmt(sum)} Ft`)); return; }
     case 'equip': { const i=state.inv.findIndex(x=>x.id===id); if(i<0) return; const it=state.inv[i], old=state.equip[it.slot]; state.equip[it.slot]=it; state.inv.splice(i,1); if(old) state.inv.push(old); nhMark('equip'); save(); render(); } break;
     case 'disench': disenchant(id); break;
     case 'cslot': CRAFT.slot=el.dataset.k; CRAFT.made=null; { const y=window.scrollY; render(); window.scrollTo(0,y); } return;

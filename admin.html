@@ -167,6 +167,8 @@ function render(D){
       <div class="tbl"><table><thead><tr><th>Mikor</th><th>Kit</th><th>Ok</th><th>Üzenet</th><th>Összes jelentése</th><th>Bejelentő</th><th></th></tr></thead><tbody>
       ${(D.reports||[]).map(r=>`<tr><td>${new Date(r.created_at).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${esc(r.target_name||'')}<div class="note">${esc(r.target_char)}</div></td><td>${esc(WHY[r.reason]||r.reason)}</td><td style="white-space:normal;text-align:left;max-width:320px">${esc(r.msg_body||'–')}</td><td>${fmt(r.osszes)}</td><td>${esc(r.bejelento||'?')}</td><td><button data-done="${r.id}">Kész</button></td></tr>`).join('')||'<tr><td colspan="7" class="note">Nincs nyitott jelentés.</td></tr>'}
       </tbody></table></div></section>
+    <section class="card" style="grid-column:1/-1"><h2>Play-es tesztelők ${D.testers?'<span class="badge">'+D.testers.length+'</span>':''}</h2><p class="note">Akik a Google Play appból is megnyitották a játékot. Egy fiók több hőssel több sornak számít.</p>
+      ${!D.testers?'<p class="note">Az admin_testers.sql még nincs lefuttatva.</p>':!D.testers.length?'<p class="note">Még senki nem játszott a Play-es appból.</p>':`<div class="tbl"><table><thead><tr><th>Hős</th><th>Szint</th><th>Fiók</th><th>Először</th><th>Utoljára</th></tr></thead><tbody>${D.testers.map(t=>`<tr><td>${esc(t.name||'')}</td><td>${t.level||''}</td><td>${esc(t.email||'')}</td><td>${new Date(t.elso).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${new Date(t.utolso).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td></tr>`).join('')}</tbody></table></div>`}</section>
     <section class="card"><h2>Hősök szint szerint</h2><p class="note">Az összes karakter</p>${hbars(D.levels.map(x=>({l:x.s+'–'+(x.s+9)+'. szint',v:x.n})))}</section>
   </div>`;
   $('#re').onclick=load;
@@ -181,6 +183,7 @@ async function load(){
   if(!session){ app.innerHTML=`<div class="msg"><h1>Nem vagy bejelentkezve</h1><p class="sub">Lépj be a játékban ebben a böngészőben, aztán frissítsd ezt az oldalt.</p><p><a href="./" style="color:var(--series-1)">Vissza a játékhoz</a></p></div>`; return; }
   const {data,error}=await SB.rpc('ej_admin_dash');
   if(error){ app.innerHTML=`<div class="msg"><h1>Nem elérhető</h1><p class="sub">${/jogosults/.test(error.message)?'Ez a fiók nincs admin jogosultsággal felvéve.':/function|schema cache/.test(error.message)?'Az admin_dash.sql még nincs lefuttatva a Supabase-ben.':esc(error.message)}</p></div>`; return; }
+  try{ const t=await SB.rpc('ej_admin_testers'); if(!t.error) data.testers=t.data||[]; }catch(e){}
   render(data);
 }
 load();
