@@ -3039,13 +3039,14 @@ function critChance(f){return Math.min(FX_CAP.crit, Math.min(.5, f.stats.lck/(f.
 function resist(s,lvl){return Math.min(.5, s/(s+15+lvl*8))}
 const PLURAL={kidobo:'kidobók',magus:'panelmágusok',futar:'tetőlövészek',zsebmetszo:'zsebmetszők'};
 const pct=x=>(Math.round(x*1000)/10).toLocaleString(LOCALE())+'%';
-function dmgRange(w,main){const c=CLASSES[state.cls], b=main*STAT_DMG; return `${c.hits>1?c.hits+'× ':''}${Math.round((w.min+b)*c.dmg)}–${Math.round((w.max+b)*c.dmg)}`}
+function dmgRange(w,main,mul){mul=mul||1+((skillFx(state).dmg)||0);const c=CLASSES[state.cls], b=main*STAT_DMG; return `${c.hits>1?c.hits+'× ':''}${Math.round((w.min+b)*c.dmg*mul)}–${Math.round((w.max+b)*c.dmg*mul)}`}
 function statEffects(k){
   const s=effStats(), lvl=state.level, c=CLASSES[state.cls], w=state.equip.fegyver||{min:1,max:3}, n=s[k]+1, out=[];
   const line=(label,a,b,extra='')=>`<span class="eff"><span>${label}</span><span class="vals"><b>${a}</b>${a===b?'':`<span class="eff-next">→ ${b}</span>`}${extra}</span></span>`;
   if(k===c.main) out.push(line('Sebzés',dmgRange(w,s[k]),dmgRange(w,n)));
-  if(k==='con') out.push(line('Életerő',fmt(maxHp(s.con,lvl,state.cls))+' HP',fmt(maxHp(n,lvl,state.cls))+' HP'));
-  if(k==='lck'){ const p=x=>pct(critChance({stats:{lck:x},level:lvl})); out.push(line('Krit esély',p(s.lck),p(n),'<span class="muted">(max 50%)</span>')); }
+  const sfx=skillFx(state), hpm=1+(sfx.hp||0);
+  if(k==='con') out.push(line('Életerő',fmt(Math.round(maxHp(s.con,lvl,state.cls)*hpm))+' HP',fmt(Math.round(maxHp(n,lvl,state.cls)*hpm))+' HP'));
+  if(k==='lck'){ const p=x=>pct(critChance({stats:{lck:x},level:lvl,fx:sfx})); out.push(line('Krit esély',p(s.lck),p(n),'<span class="muted">(max 50%)</span>')); }
   const vs=Object.keys(CLASSES).filter(x=>CLASSES[x].main===k).map(x=>PLURAL[x]).join(' és ');
   if(vs) out.push(line(`Védelem ${vs} ellen`,pct(resist(s[k],lvl)),pct(resist(n,lvl)),'<span class="muted">(max 50%)</span>'));
   return out.join('');
@@ -3056,8 +3057,8 @@ const HOVER=matchMedia('(hover: hover) and (pointer: fine)').matches;
 const sgn=v=>v>0?'+'+v:v<0?'−'+Math.abs(v):'±0';
 function derive(equip){
   const s=effStats(equip), w=equip.fegyver||{min:1,max:3}, m=s[CLASSES[state.cls].main], lvl=state.level;
-  return {dmg:dmgRange(w,m), dmgAvg:(w.min+w.max+2*m*STAT_DMG)*CLASSES[state.cls].dmg*(CLASSES[state.cls].hits||1), hp:maxHp(s.con,lvl,state.cls),
-    armor:armorRed({cls:state.cls,armor:totalArmor(equip),level:lvl}), crit:critChance({stats:s,level:lvl}),
+  return {dmg:dmgRange(w,m), dmgAvg:(w.min+w.max+2*m*STAT_DMG)*CLASSES[state.cls].dmg*(CLASSES[state.cls].hits||1)*(1+(skillFx(state).dmg||0)), hp:Math.round(maxHp(s.con,lvl,state.cls)*(1+(skillFx(state).hp||0))),
+    armor:armorRed({cls:state.cls,armor:totalArmor(equip)*(1+(skillFx(state).armor||0)),level:lvl,fx:skillFx(state)}), crit:critChance({stats:s,level:lvl,fx:skillFx(state)}),
     res:Object.fromEntries(['str','dex','int'].map(k=>[k,resist(s[k],lvl)]))};
 }
 function tipRow(icon,label,val,d){ const c=!d?'eq':d>0?'up':'down'; return `<div class="tip-row">${icon}<span>${label}</span><b>${val}</b><span class="d ${c}">${d?sgn(d):'='}</span></div>`; }
@@ -4565,10 +4566,10 @@ function renderKarakter(){
       <div class="doll-col">${DOLL_RIGHT.map(dslot).join('')}</div>
     </div>
     <div class="derived">
-      <div>${ic('con','ic-hp')}<b>${fmt(f.hp)}</b><span>Életerő</span></div>
-      <div>${ic('sword','ic-crit')}<b>${dmgRange({min:f.wMin,max:f.wMax},s[c.main])}</b><span>Sebzés</span></div>
+      <div>${ic('con','ic-hp')}<b>${fmt(f.hp)}</b><span>Életerő</span>${f.fx&&f.fx.hp?`<small class="der-max on">${HT('képességfa','skills')}: +${Math.round(f.fx.hp*100)}%</small>`:''}</div>
+      <div>${ic('sword','ic-crit')}<b>${dmgRange({min:f.wMin,max:f.wMax},s[c.main])}</b><span>Sebzés</span>${f.fx&&f.fx.dmg?`<small class="der-max on">${HT('képességfa','skills')}: +${Math.round(f.fx.dmg*100)}%</small>`:''}</div>
       <div>${ic('shield','ic-armor')}<b>${Math.round(armorRed(f)*100)}%</b><span>Páncél</span></div>
-      <div>${ic('target','ic-crit')}<b>${Math.round(critChance(f)*100)}%</b><span>Krit</span></div>
+      <div>${ic('target','ic-crit')}<b>${Math.round(critChance(f)*100)}%</b><span>Krit</span>${f.fx&&f.fx.crit?`<small class="der-max on">${HT('képességfa','skills')}: +${Math.round(f.fx.crit*100)}%</small>`:''}</div>
     </div></section>`;
   const colA=html+homeCard()+petCard(), frames='', skills=skillsCard();
   html=`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('str')}Tulajdonságok</span><span class="note">Edzés forintért</span></div>`;
@@ -4757,8 +4758,8 @@ function inspectOf(key){
   if(e.me) return inspectOf('me'); if(e.real) return inspectOf('c-'+e.cid);
   const r=npcLook(e), o=state.arena.find(x=>x.id===key); if(o) r.duel=key; return r;
 }
-function fDmg(f){ const c=CLASSES[f.cls], b=f.stats[c.main]*STAT_DMG; return `${c.hits>1?c.hits+'× ':''}${Math.round((f.wMin+b)*c.dmg)}–${Math.round((f.wMax+b)*c.dmg)}`; }
-function fAvg(f){ const c=CLASSES[f.cls]; return ((f.wMin+f.wMax)/2+f.stats[c.main]*STAT_DMG)*c.dmg*(c.hits||1); }
+function fDmg(f){ const c=CLASSES[f.cls], b=f.stats[c.main]*STAT_DMG, mu=1+((f.fx&&f.fx.dmg)||0); return `${c.hits>1?c.hits+'× ':''}${Math.round((f.wMin+b)*c.dmg*mu)}–${Math.round((f.wMax+b)*c.dmg*mu)}`; }
+function fAvg(f){ const c=CLASSES[f.cls]; return ((f.wMin+f.wMax)/2+f.stats[c.main]*STAT_DMG)*c.dmg*(c.hits||1)*(1+((f.fx&&f.fx.dmg)||0)); }
 function openInspect(key){ if(key&&state&&key.slice(2)===state.cid) key='me'; const x=inspectOf(key); if(!x){ toast('Ennek a játékosnak az adatai most nem érhetők el.'); return; } const st=key==='me'?state:key.startsWith('c-')?realData(key.slice(2)):key.startsWith('p-')?realData(key.slice(2)):null;
   if(st){ x.skills=(st.skills||[]).map((c,i)=>c==null?null:(SKILLS[st.cls]||[])[i]&&SKILLS[st.cls][i][c]).filter(Boolean); }
   if(st){ const G=st.guild||(st.memberOf&&(realData(st.memberOf.leaderCid)||{}).guild)||null; const lc=st.guild?(st.cid||(key==='me'?state.cid:key.slice(2))):st.memberOf&&st.memberOf.leaderCid; if(G) x.gInfo={name:G.name,emblem:G.emblem,desc:G.desc,lead:!!st.guild,lc}; else if(st.memberOf) x.gInfo={name:st.memberOf.name,emblem:st.memberOf.emblem,lc}; }
