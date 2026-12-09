@@ -4974,9 +4974,9 @@ function realPlayers(){
   if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>(opened?30000:view==='rang'?180000:120000))) setTimeout(loadPlayers,0); }
   const out=(ONLINE.all||[]).map(p=>{ const base={name:p.name,cls:p.cls,sex:p.sex||'m',level:p.level,score:p.rating,rank:p.rank,top:!!p._top,founder:!!(p.data&&p.data.founder),cid:p.id,data:p.data};
     if(p.id===state.cid) return {...base,key:'me',sex:sexLook(state),name:state.name,level:state.level,score:ONLINE.myRating??p.rating,me:true};
-    if(p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
+    if(ONLINE.user&&p.user_id===ONLINE.user.id) return {...base,key:'c-'+p.id,duel:'c-'+p.id};
     return {...base,key:'p-'+p.id,pduel:p.id}; });
-  if(!out.some(x=>x.me)&&ONLINE.playersAt) out.push({key:'me',name:state.name,cls:state.cls,level:state.level,score:ONLINE.myRating??1000,me:true});
+  if(!out.some(x=>x.me)&&ONLINE.playersAt&&ONLINE.user) out.push({key:'me',name:state.name,cls:state.cls,level:state.level,score:ONLINE.myRating??1000,me:true});
   out.sort((a,b)=>b.score-a.score||b.level-a.level);
   // helyezés: a top 150 folyamatosan 1-től, a körülötted betöltöttek a szerver szerinti helyről folytatva
   let k=0; const seg=[]; for(const x of out){ if(x.top) x.rank=++k; else seg.push(x); }
@@ -6330,7 +6330,16 @@ async function pubSelect(build){ const keys=pubKeys(); let res=await build((PUB_
   if(res&&res.error&&PUB_SUS&&/suspect/.test(res.error.message||'')){ PUB_SUS=false; res=await build(pubCols(keys)); }
   if(res&&res.error){ console.warn('slim select',res.error); res=await build('id,user_id,name,cls,level,rating,data'); }   // safety net: old full query
   if(res&&res.data) res.data.forEach(r=>pubRow(r,keys)); return res; }
+// vendég (még nincs fiókja): a ranglistát a szerver egy szűkített listával adja, hogy ne üres táblát lásson
+async function guestLadder(){ if(guestLadder.busy) return; guestLadder.busy=true;
+  try{ const {data,error}=await SB.rpc('ej_guest_ladder'); if(error) throw error; const d=typeof data==='string'?JSON.parse(data):data;
+    let k=0; ONLINE.all=((d&&d.rows)||[]).filter(p=>p.data&&p.data.stats).map(p=>({...p,data:{cls:p.cls,name:p.name,...p.data},user_id:null,_top:1,rank:++k,sex:sexLook({...p.data,cls:p.cls})||'m'}));
+    ONLINE.players=ONLINE.all; ONLINE.total=(d&&d.total)||ONLINE.all.length; ONLINE.myRating=null; ONLINE.playersAt=now();
+    if(view==='rang'&&!battle){ RANG.sig=''; render(); } }
+  catch(e){ console.warn('guest ladder',e); ONLINE.playersAt=now(); if(view==='rang'&&!battle) render(); }
+  finally{ guestLadder.busy=false; } }
 async function loadPlayers(){
+  if(SB&&!ONLINE.user&&ONLINE.guest&&state) return guestLadder();
   if(!SB||!ONLINE.user||ONLINE.loadingPlayers) return; ONLINE.loadingPlayers=true;
   try{ const {data:top,error}=await pubSelect(c=>SB.from('characters').select(c).order('rating',{ascending:false}).limit(150)); if(error) throw error;
     let data=top.slice(); top.forEach(p=>{ p._top=1; }); ONLINE.myRank=null;
@@ -6369,7 +6378,7 @@ async function harcCall(body){
     return {ok:false,msg:msg||'A harcszerver most nem elérhető, próbáld újra.'}; }
   catch(e){ console.warn(e); return {ok:false,missing:true}; } }
 function srvMsg(error,fallback){ const m=(error&&error.message)||''; return /ellenőrzés alatt|elfogytak a csapások|Túl nagy sebzés/.test(m)?m.replace(/^.*?(A hősöd|Mára|Túl nagy)/,'$1'):fallback; }
-async function doOnlineDuel(id,pay){
+async function doOnlineDuel(id,pay){ if(SB&&ONLINE.guest&&!ONLINE.user){ openGuestSave('duel'); return; }
   INSPECT=null; const p0=ONLINE.players.find(x=>x.id===id); if(!p0) return;
   const cool=state.arenaReadyAt>now(); if(cool&&!(pay&&(state.pog||0)>=1)){ if(pay) spendPog(1); return; }
   if(ONLINE.duelBusy) return; ONLINE.duelBusy=true;
@@ -6895,7 +6904,7 @@ function guestSaveHead(){ const n=state&&state.name;
     <div class="perk"><span>✓ Nem vész el, ha törlöd a böngészőt vagy telefont váltasz</span><span>✓ Valódi játékosok ellen harcolhatsz az arénában</span><span>✓ Céhbe léphetsz a barátaiddal</span>${founderOpen()?'<span>'+pic('crown')+' <b>Alapító jelvény + 10 pogácsa</b> november 18-ig</span>':''}</div></div>`; }
 function openGuestSaveFlow(){ if(state) save(); ONLINE.saveFlow=true; ONLINE.mode='signup'; ONLINE.err=''; $('#overlay-root').innerHTML=''; evt('guest_save_open',null); render(); scrollTo(0,0); }
 function openGuestSave(why){ const n=state&&state.name;
-  const lead={shop:'A pogácsaboltban vásárolni csak elmentett hőssel lehet, hogy a megvett pogácsa biztosan megmaradjon.',feedback:'Visszajelzést elmentett hőssel tudsz küldeni.',lvl:'Szépen haladsz! Most még csak ezen az eszközön van meg a hősöd. Mentsd el, és bármikor folytathatod.',online:'Ehhez a funkcióhoz el kell mentened a hősödet.'}[why]||'';
+  const lead={shop:'A pogácsaboltban vásárolni csak elmentett hőssel lehet, hogy a megvett pogácsa biztosan megmaradjon.',feedback:'Visszajelzést elmentett hőssel tudsz küldeni.',lvl:'Szépen haladsz! Most még csak ezen az eszközön van meg a hősöd. Mentsd el, és bármikor folytathatod.',online:'Ehhez a funkcióhoz el kell mentened a hősödet.',duel:'Valódi játékosokat elmentett hőssel hívhatsz ki. Mentsd el, és máris beállhatsz a ranglistára.'}[why]||'';
   $('#overlay-root').innerHTML=`<div class="overlay" data-act="closemg"><div class="mg-card" data-act="noop" role="dialog" aria-label="Mentsd el a hősödet">
   <button class="ins-x" data-act="closemg" aria-label="Bezárás">×</button><span class="label">${ic('user')}Mentés</span><h2>${n?`Mentsd el ${esc(n)} hősödet`:'Mentsd el a hősödet'}</h2>
   <p class="muted" style="margin:0">${lead}</p>
@@ -6908,7 +6917,7 @@ function guestPing(saved){ const g=guestId(); if(!SB||!g) return; GPING.at=Date.
   SB.rpc('guest_ping',{p_gid:g,p_lvl:GPING.lvl,p_lang:(typeof LANG!=='undefined'?LANG:'hu'),p_src:adSrc(),p_saved:!!saved}).then(r=>{ if(r&&r.error) console.warn('guest ping',r.error.message); },()=>{}); }
 function guestPingMaybe(){ if(!ONLINE.guest||ONLINE.user||!state) return; const l=state.level||1; if(Date.now()-GPING.at>10*60e3||l!==GPING.lvl) guestPing(false); }
 adSrc();
-function addGuestBar(){ if(!ONLINE.guest||ONLINE.user||!state) return; if(view!=='kocsma'&&view!=='karakter'&&view!=='arena'&&view!=='ceh') return;
+function addGuestBar(){ if(!ONLINE.guest||ONLINE.user||!state) return; if(view!=='kocsma'&&view!=='karakter'&&view!=='arena'&&view!=='ceh'&&view!=='rang') return;
   try{ if(Number(localStorage.getItem('ej-gnudge')||0)>Date.now()&&state.level<3) return; }catch(e){}
   const host=$('main.wrap'); if(!host||host.querySelector('.guest-bar')) return;
   const d=document.createElement('div'); d.className='guest-bar';
