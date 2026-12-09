@@ -1836,6 +1836,28 @@ html.winter [data-act="skip"] svg,html.winter [data-act="gwskip"] svg{color:#244
 #snowfall i{position:absolute;inset:-100% 0 0 0;background-image:radial-gradient(3px 3px at 20px 30px,#fff,transparent),radial-gradient(2px 2px at 140px 80px,#fff,transparent),radial-gradient(2.5px 2.5px at 260px 20px,#fff,transparent),radial-gradient(1.5px 1.5px at 90px 150px,#fff,transparent),radial-gradient(2px 2px at 200px 190px,#fff,transparent),radial-gradient(3px 3px at 330px 130px,#fff,transparent);background-size:360px 220px;opacity:.55;animation:snowFall 22s linear infinite}
 #snowfall i:nth-child(2){background-size:260px 180px;opacity:.35;animation-duration:32s;filter:blur(1px)}
 #snowfall i:nth-child(3){background-size:480px 300px;opacity:.7;animation-duration:15s}
+/* telefonon kímélő mód: a folyamatosan újrarajzolt (árnyék, szűrő, háttér) animációk helyett olcsó, GPU-n futó mozgás,
+   különben néhány perc után melegszik és belassul a telefon (iPhone) */
+@media (hover:none) and (pointer:coarse){
+  .nh-claim,.nh-strip.rdy,.btn.free-btn{animation:ctaBeat 1.5s ease-in-out infinite}
+  .spot.hot .spot-label{animation:none}
+  .nh-card{animation:none}
+  .mg-dot,.pips i.cur{animation:dotBeat 1.6s ease-in-out infinite}
+  .veh-card.veh-cta{animation:none!important}
+  .adv-bulb{animation-name:advBlinkO}
+  .adv-snow{animation:none}
+  html.winter .tabs .in::after{animation:none}
+  .doll-live .port.doll-port svg{animation:none;filter:drop-shadow(0 0 8px var(--aura)) drop-shadow(0 8px 12px rgba(0,0,0,.55))}
+  .dl-kidobo .doll-aura{animation:dl-aura 3s ease-in-out infinite;background:radial-gradient(circle at 50% 58%,rgba(255,72,110,.8) 0,transparent 64%)}
+  .dl-magus .doll-aura{animation:dl-aura 3.3s ease-in-out infinite}
+  #snowfall i:nth-child(2){display:none}
+}
+@keyframes ctaBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
+@keyframes dotBeat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
+@keyframes advBlinkO{0%,100%{opacity:1}50%{opacity:.3}}
+/* ha egy ideje senki nem nyúl a telefonhoz, minden animáció megáll (érintésre azonnal folytatódik) */
+html.idle *,html.idle *::before,html.idle *::after{animation-play-state:paused!important}
+html.idle #snowfall{display:none}
 @keyframes snowFall{from{transform:translate3d(0,0,0)}to{transform:translate3d(-40px,50%,0)}}
 @media (prefers-reduced-motion:reduce){#snowfall{display:none}}
 .dollframe{position:absolute;inset:0;z-index:5;pointer-events:none;border-radius:12px}
@@ -3960,6 +3982,11 @@ function doDeep(pay){
 
 // Safari (Mac) a többhasábos (column-count) elrendezésben nem mindig rajzolja ki a 2-3. hasáb kártyáit
 // (egér alatt ott vannak, de láthatatlanok). Safariban ugyanannyi oszlopú rácsra váltunk.
+// telefonon: 60 mp tétlenség után megállnak az animációk (kíméli az akkut, nem melegszik a telefon)
+(()=>{ try{ if(!matchMedia('(hover:none) and (pointer:coarse)').matches) return; const H=document.documentElement; let t;
+  const wake=()=>{ if(H.classList.contains('idle')) H.classList.remove('idle'); clearTimeout(t); t=setTimeout(()=>H.classList.add('idle'),60000); };
+  for(const e of ['pointerdown','touchstart','keydown','scroll','wheel']) addEventListener(e,wake,{passive:true,capture:true});
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden) wake(); }); wake(); }catch(e){} })();
 const IS_SAFARI=(()=>{ try{ const u=navigator.userAgent; return /safari/i.test(u)&&!/chrome|chromium|crios|fxios|edg|android/i.test(u); }catch(e){ return false; } })();
 if(IS_SAFARI) document.documentElement.classList.add('safari');
 function safGrid(){ if(!IS_SAFARI) return; const m=document.querySelector('main.wrap'); if(!m) return;
