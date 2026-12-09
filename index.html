@@ -1851,6 +1851,12 @@ html.winter [data-act="skip"] svg,html.winter [data-act="gwskip"] svg{color:#244
   .dl-kidobo .doll-aura{animation:dl-aura 3s ease-in-out infinite;background:radial-gradient(circle at 50% 58%,rgba(255,72,110,.8) 0,transparent 64%)}
   .dl-magus .doll-aura{animation:dl-aura 3.3s ease-in-out infinite}
   #snowfall i:nth-child(2){display:none}
+  /* iPhone: a felugró ablakban görgetés után eltűnt a hős képe (mozgó réteg egy elmosott háttér fölött görgetve).
+     Felugró ablakban a hős állóképként jelenik meg, és a háttér elmosása helyett sima sötétítés van (olcsóbb is). */
+  .overlay{backdrop-filter:none;-webkit-backdrop-filter:none}
+  .overlay .doll-live .port.doll-port,.overlay .doll-live .port.doll-port svg,.overlay .doll-aura,.overlay .dl-sheen,.overlay .doll-fx i{animation:none!important}
+  .overlay .doll-fx{display:none}
+  .ins-card,.mg-card,.lv-card{animation-fill-mode:backwards}   /* a felugró kártya a beúszás után ne maradjon külön mozgó réteg */
 }
 @keyframes ctaBeat{0%,100%{transform:scale(1)}50%{transform:scale(1.035)}}
 @keyframes dotBeat{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.65}}
