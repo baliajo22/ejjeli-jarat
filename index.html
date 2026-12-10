@@ -6599,7 +6599,7 @@ async function answerInvite(id,yes){ const r=GI.got.find(x=>String(x.id)===Strin
   if(yes){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; save(); toast(`Beléptél: ${r.guild_name}!`); ONLINE.playersAt=0; setTimeout(loadPlayers,1200); }
   render(); }
 /* a vezető ellenőrzi, hogy a valódi tagok tényleg nála vannak-e még (kilépés, másik céh, vezetőváltás utáni régi meghívók) */
-async function gCleanMembers(g){ const real=g.members.filter(m=>m.real&&m.cid&&m.cid!==state.cid&&now()-(m.since||0)>3*60e3); if(!real.length) return false;
+async function gCleanMembers(g){ const live=new Set((GI.sent||[]).filter(r=>r.status==='accepted'||r.status==='joined').map(r=>r.to_char)); const real=g.members.filter(m=>m.real&&m.cid&&m.cid!==state.cid&&!live.has(m.cid)&&now()-(m.since||0)>3*60e3); if(!real.length) return false;
   const {data,error}=await SB.from('characters').select('id,updated_at,j_mo:data->memberOf,j_g:data->guild->name').in('id',real.map(m=>m.cid)); if(error||!data) return false;
   const odd=data.filter(r=>{ const m=real.find(x=>x.cid===r.id); if(!m||Date.parse(r.updated_at||0)<(m.since||0)+60e3) return false; return !!r.j_g||!r.j_mo||r.j_mo.leaderCid!==state.cid; });
   if(!odd.length) return false;
@@ -6655,6 +6655,8 @@ async function loadInvites(force){
     if(g&&(!GI.memChk||now()-GI.memChk>60000)){ GI.memChk=now(); try{ if(await gCleanMembers(g)) changed=true; }catch(e){ console.warn('member check',e); } }
     if(state.memberOf){ const mine=GI.got.find(r=>r.to_char===state.cid&&r.from_char===state.memberOf.leaderCid&&(r.status==='accepted'||r.status==='joined'));
       if(!mine){ toast(`Kikerültél a(z) ${state.memberOf.name} céhből.`); state.memberOf=null; changed=true; } }
+    // the server's invite table says he is a member but this device lost it (e.g. an older save from another device overwrote it): take it back
+    else if(!state.guild&&!state.guildMoved){ const r=GI.got.find(x=>x.to_char===state.cid&&(x.status==='accepted'||x.status==='joined')); if(r){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; changed=true; toast(HT(`Visszakerültél a(z) ${r.guild_name} céhbe.`,`You are back in ${r.guild_name}.`)); } }
     if(changed) save();
     const sig=JSON.stringify([GI.sent,GI.got]);
     if((changed||sig!==GI.sig||force)&&view==='ceh'&&!battle&&!document.activeElement?.matches('input')) render(); GI.sig=sig;
