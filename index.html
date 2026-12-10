@@ -156,6 +156,10 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:
 @keyframes shine{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}
 .itile.empty{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;color:var(--line)}
 .itile.empty svg{width:60%;height:60%;padding:0}
+.seen{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:600;margin-left:8px;white-space:nowrap}
+.seen i{width:7px;height:7px;border-radius:50%;background:currentColor;box-shadow:0 0 6px currentColor;display:inline-block}
+.seen.t0{color:#5fe08a}.seen.t1{color:#e2c94a}.seen.t2{color:#f0903c}.seen.t3{color:#ef5a5a}
+.seen-sum{margin:2px 0 8px;display:flex;align-items:center;gap:4px;flex-wrap:wrap}.seen-sum .seen{margin-left:0}
 .slot-pic{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
 .itile.empty .slot-pic{opacity:.38;filter:grayscale(.85) brightness(.9)}
 
@@ -2957,9 +2961,9 @@ function renderMemberGuild(){
   if(guildTab==='harc') return html+gwStatusCards()+(gwPendingAtk()||gwPendingDef().length?'':`<section class="card row between"><span class="label">${ic('fight')}Céhharc</span><span class="note">${esc(leader.name)} üzen hadat</span></section>`)+`
     <p class="note">A hadüzenetet a vezető küldi. Utána 12 órátok van jelentkezni, és csak az harcol, aki jelentkezett, a jelenlegi felszerelésével. Ha minket támadnak meg, itt tudsz jelentkezni a védekezésre.</p>
     <section class="card"><div class="row between" style="margin-bottom:8px"><span class="label">${ic('trophy')}Céhek ranglétrája</span><span class="note">${L.length} céh a városban</span></div><div class="ladder">${myI>=0?guildLadderRows(myI,L,g):'<p class="muted">A vezető még nem töltötte be a ranglétrát.</p>'}</div></section>`;
-  const row=(n,cls,l,role,me,cid,bid)=>`<div class="opp ${cid?'pl-row':''}"${pIns(cid)}>${portrait(artOf(cls,cid&&sexLook(realData(cid)||{}),n),frc(cid))}<div><div class="item-name">${esc(n)} <span class="role-tag ${gRoleCls(role)}">${role}</span>${me?' <em class="me-tag">te</em>':''}</div><div class="item-stats"><span>${l}. szint · ${CLASSES[cls]?CLASSES[cls].name:''}</span></div></div>${off&&cid&&!me&&role==='Játékos'?`<button class="btn small danger-btn" data-act="offkick" data-c="${esc(cid)}" data-n="${esc(n)}">Kirúgás</button>`:off&&!cid&&bid?`<button class="btn small danger-btn" data-act="offkick" data-b="${esc(bid)}" data-n="${esc(n)}">Kirúgás</button>`:''}</div>`;
+  const row=(n,cls,l,role,me,cid,bid)=>`<div class="opp ${cid?'pl-row':''}"${pIns(cid)}>${portrait(artOf(cls,cid&&sexLook(realData(cid)||{}),n),frc(cid))}<div><div class="item-name">${esc(n)} <span class="role-tag ${gRoleCls(role)}">${role}</span>${me?' <em class="me-tag">te</em>':''}</div><div class="item-stats"><span>${l}. szint · ${CLASSES[cls]?CLASSES[cls].name:''}</span>${cid?seenTag(cid):''}</div></div>${off&&cid&&!me&&role==='Játékos'?`<button class="btn small danger-btn" data-act="offkick" data-c="${esc(cid)}" data-n="${esc(n)}">Kirúgás</button>`:off&&!cid&&bid?`<button class="btn small danger-btn" data-act="offkick" data-b="${esc(bid)}" data-n="${esc(n)}">Kirúgás</button>`:''}</div>`;
   html+=gwStatusCards(true);
-  return html+`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1} fő</span></div>${byLvl([[leader.level,row(leader.name,leader.cls,leader.level,'Vezető',false,state.memberOf.leaderCid)],...g.members.map(m=>{ if(m.real&&m.cid===state.cid) return [state.level,row(state.name,state.cls,state.level,gRole(g,state.cid),true,state.cid)]; const l=m.real?memberLevel(m):guildBotLvl(leader); return [l,row(m.name,m.cls,l,m.real?gRole(g,m.cid):'Tag',false,m.real?m.cid:null,m.real?null:m.id)]; })])}</section>
+  return html+`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1} fő</span></div>${seenSummary([state.memberOf.leaderCid,...g.members.filter(m=>m.real).map(m=>m.cid)])}${byLvl([[leader.level,row(leader.name,leader.cls,leader.level,'Vezető',false,state.memberOf.leaderCid)],...g.members.map(m=>{ if(m.real&&m.cid===state.cid) return [state.level,row(state.name,state.cls,state.level,gRole(g,state.cid),true,state.cid)]; const l=m.real?memberLevel(m):guildBotLvl(leader); return [l,row(m.name,m.cls,l,m.real?gRole(g,m.cid):'Tag',false,m.real?m.cid:null,m.real?null:m.id)]; })])}</section>
    ${off?realInviteCard(g.members.length+1>=guildCap())+'<p class="note">Tisztként hadat üzenhetsz, fejleszthetsz a kasszából, új tagokat hívhatsz meg, és kirúghatod a játékosokat és a gépi tagokat is (tiszteket csak a vezető).</p>':''}
    <section class="card row between"><span class="note">Ha kilépsz, alapíthatsz saját céhet, vagy más meghívását is elfogadhatod.</span><button class="btn small" data-act="gleave">Kilépés</button></section>`;
 }
@@ -5248,7 +5252,7 @@ function renderGuildCreate(){
    <button class="btn primary" data-act="foundguild" ${can?'':'disabled'}>${ic('fame')}Céh alapítása · ${GUILD_COST} Ft</button>
    ${can?'':`<p class="note">Még ${GUILD_COST-state.gold} Ft hiányzik.</p>`}</section>`;
 }
-function memberRow(m,lvl,me){ const cid=me?state.cid:m.real?m.cid:null, role=me?'Vezető':m.real?gRole(state.guild,m.cid):'Tag'; return `<div class="opp ${cid?'pl-row':''}"${pIns(cid)}>${portrait(artOf(m.cls,cid?(cid===state.cid?sexLook(state):sexLook(realData(cid)||{})):null,m.name),frc(cid))}<div><div class="item-name">${esc(m.name)} <span class="role-tag ${gRoleCls(role)}">${role}</span></div><div class="item-stats"><span>${lvl}. szint · ${CLASSES[m.cls].name}</span></div></div>${me?'':m.real&&gOnline()?`<button class="btn small" data-act="gmanage" data-id="${m.id}">Kezelés</button>`:`<button class="btn small" data-act="gkick" data-id="${m.id}">Kirúg</button>`}</div>`; }
+function memberRow(m,lvl,me){ const cid=me?state.cid:m.real?m.cid:null, role=me?'Vezető':m.real?gRole(state.guild,m.cid):'Tag'; return `<div class="opp ${cid?'pl-row':''}"${pIns(cid)}>${portrait(artOf(m.cls,cid?(cid===state.cid?sexLook(state):sexLook(realData(cid)||{})):null,m.name),frc(cid))}<div><div class="item-name">${esc(m.name)} <span class="role-tag ${gRoleCls(role)}">${role}</span></div><div class="item-stats"><span>${lvl}. szint · ${CLASSES[m.cls].name}</span>${cid?seenTag(cid):''}</div></div>${me?'':m.real&&gOnline()?`<button class="btn small" data-act="gmanage" data-id="${m.id}">Kezelés</button>`:`<button class="btn small" data-act="gkick" data-id="${m.id}">Kirúg</button>`}</div>`; }
 function realInviteCard(full){
   const C=realCandidates();
   let h=`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Valódi játékosok</span><span class="note">Ők maguk döntenek</span></div>`;
@@ -5258,10 +5262,24 @@ function realInviteCard(full){
 }
 const REAL_INV_EMPTY='Most nincs meghívható játékos. Csak legalább 10. szintű, céh nélküli játékosokat hívhatsz meg.';
 // tagok szint szerint: a magasabb elöl
+// ---- when was a guild member last here (green < 1 h, yellow < 24 h, orange < 3 days, red longer) ----
+const SEEN={at:0,map:{},busy:false,off:false};
+async function seenBeat(){ if(!SB||!ONLINE.user||!state||SEEN.off||document.visibilityState!=='visible') return; try{ const {error}=await SB.rpc('ej_seen',{p_char:state.cid}); if(error) SEEN.off=true; }catch(e){ SEEN.off=true; } }
+setInterval(seenBeat,120000); setTimeout(seenBeat,5000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') seenBeat(); });
+async function loadSeen(cids){ cids=[...new Set(cids)].filter(c=>c&&state&&c!==state.cid); if(!SB||!ONLINE.user||!cids.length||SEEN.busy||now()-SEEN.at<45000) return; SEEN.busy=true;
+  try{ const map={}; if(!SEEN.off){ const r=await SB.from('char_seen').select('char_id,seen').in('char_id',cids); if(r.error) SEEN.off=true; else (r.data||[]).forEach(x=>{ map[x.char_id]=Date.parse(x.seen); }); }
+    const r2=await SB.from('characters').select('id,updated_at').in('id',cids); (r2.data||[]).forEach(x=>{ const t=Date.parse(x.updated_at); if(t&&(!map[x.id]||t>map[x.id])) map[x.id]=t; });
+    const before=JSON.stringify(SEEN.map); Object.assign(SEEN.map,map); SEEN.at=now();
+    const ae=document.activeElement; if(before!==JSON.stringify(SEEN.map)&&view==='ceh'&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))) render();
+  }catch(e){} SEEN.busy=false; }
+function seenInfo(cid){ const t=cid===(state&&state.cid)?now():SEEN.map[cid]; if(!t) return null; const d=Math.max(0,now()-t), m=Math.floor(d/60e3), h=Math.floor(d/3600e3), dd=Math.floor(d/86400e3);
+  if(m<5) return {t:0,label:'Most aktív'}; if(m<60) return {t:0,label:`${m} perce`}; if(h<24) return {t:1,label:`${h} órája`}; if(dd>=7) return {t:3,label:'7+ napja'}; return {t:dd>=3?3:2,label:`${dd} napja`}; }
+const seenTag=cid=>{ const i=seenInfo(cid); return i?` <span class="seen t${i.t}" title="Utoljára ennyi ideje volt elérhető"><i></i>${i.label}</span>`:''; };
+function seenSummary(cids){ setTimeout(()=>loadSeen(cids),0); return ''; }   // just loads the data; no summary line is shown
 const byLvl=rows=>rows.sort((a,b)=>b[0]-a[0]).map(r=>r[1]).join('');
 function renderGuildMembers(){
   const g=state.guild, full=g.members.length+1>=guildCap();
-  let html=`${g.handoff?`<section class="card row between"><span class="note">${ic('clock')} <b>${esc(g.handoff.name)}</b> a következő belépésekor átveszi a céh vezetését.</span><button class="btn small" data-act="gleadx">Visszavonom</button></section>`:''}<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1}/${guildCap()}</span></div>${byLvl([[state.level,memberRow({name:state.name,cls:state.cls},state.level,true)],...g.members.map(m=>{ const l=m.real?memberLevel(m):guildBotLvl(state); return [l,memberRow(m,l,false)]; })])}</section>
+  let html=`${g.handoff?`<section class="card row between"><span class="note">${ic('clock')} <b>${esc(g.handoff.name)}</b> a következő belépésekor átveszi a céh vezetését.</span><button class="btn small" data-act="gleadx">Visszavonom</button></section>`:''}<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1}/${guildCap()}</span></div>${seenSummary(g.members.filter(m=>m.real).map(m=>m.cid))}${byLvl([[state.level,memberRow({name:state.name,cls:state.cls},state.level,true)],...g.members.map(m=>{ const l=m.real?memberLevel(m):guildBotLvl(state); return [l,memberRow(m,l,false)]; })])}</section>
   ${realInviteCard(full)}
   <section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Meghívható hősök</span><button class="btn small" data-act="gcand">${ic('refresh')}Új jelöltek</button></div>${full?`<p class="note">Megtelt a céh. A Klubhelyiség fejlesztésével bővítheted.</p>`:''}`;
   for(const c of g.candidates) html+=`<div class="opp">${portrait(artOf(c.cls,sexLook(c),c.name))}<div><div class="item-name">${esc(c.name)}</div><div class="item-stats"><span>${memberLevel(c)}. szint · ${CLASSES[c.cls].name}</span></div></div><button class="btn small primary" data-act="ginvite" data-id="${c.id}" ${full?'disabled':''}>Meghív</button></div>`;
