@@ -2923,7 +2923,10 @@ function pendingDonations(cur='ft'){ return 0; }
 function giveLocal(g,name,a,cur){ if(cur==='pog'){ g.pog=(g.pog||0)+a; g.contribPog=g.contribPog||{}; g.contribPog[name]=(g.contribPog[name]||0)+a; } else { g.treasury+=a; g.contrib=g.contrib||{}; g.contrib[name]=(g.contrib[name]||0)+a; } }
 function donateToGuild(a,cur='ft'){ const L=realData(state.memberOf&&state.memberOf.leaderCid); if(!L||!L.guild) return; if(cur==='pog'?(state.pog||0)<a:state.gold<a) return;
   if(cur==='pog') state.pog-=a; else state.gold-=a; giveLocal(L.guild,state.name,a,cur); writeOther(L); save(); render(); sfx('coins'); toast(cur==='pog'?`+${a} pogácsa a céh kasszájába. Köszi!`:`+${fmt(a)} Ft a céh kasszájába. Köszi!`); }
-function contribList(g){ const names=new Set([...Object.keys(g.contrib||{}),...Object.keys(g.contribPog||{})]); const c=[...names].map(n=>[n,(g.contrib||{})[n]||0,(g.contribPog||{})[n]||0]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);
+// the list also counts the payments the leader has not booked yet, so everyone sees a new payment at once
+function contribList(g){ const ft={...(g.contrib||{})}, pg={...(g.contribPog||{})};
+  try{ const ch=guildChannel(); if(ch){ const rows=(GDON.ch===ch?GDON.rows:[]).concat(GI.myDon.filter(d=>d.leader_char===ch&&d.local)); rows.forEach(d=>{ const n=d.from_name||state.name; if((d.currency||'ft')==='pog') pg[n]=(pg[n]||0)+d.amount; else ft[n]=(ft[n]||0)+d.amount; }); } }catch(e){}
+  const names=new Set([...Object.keys(ft),...Object.keys(pg)]); const c=[...names].map(n=>[n,ft[n]||0,pg[n]||0]).sort((a,b)=>b[1]-a[1]||b[2]-a[2]);
   return c.length?`<div class="contrib">${c.map(([n,v,p])=>`<span><b>${esc(n)}</b> ${v?fmt(v)+' Ft':''}${v&&p?' · ':''}${p?p+' pogácsa':''}</span>`).join('')}</div>`:''; }
 function memberPending(){ return false; }
 function renderMemberGuild(){
@@ -6484,7 +6487,7 @@ async function gwPrefetch(ids){ const need=[...new Set(ids)].filter(id=>id!==sta
 setInterval(()=>{ if(state&&ONLINE.user&&guildChannel()&&document.visibilityState==='visible') gwStale(); },60000);
 function onlineChar(cid){ const p=(ONLINE.all||[]).find(x=>x.id===cid); return p&&p.data?{...p.data,cid:p.id,name:p.name,cls:p.cls,level:p.level}:null; }
 function realData(cid){ if(!cid) return null; if(state&&cid===state.cid) return state; return onlineChar(cid)||listChars().find(c=>c.cid===cid)||null; }
-function stalePlayers(){ if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>120000)) setTimeout(loadPlayers,0); }
+function stalePlayers(){ if(document.visibilityState==='visible'&&(!ONLINE.playersAt||now()-ONLINE.playersAt>(view==='ceh'?45000:120000))) setTimeout(loadPlayers,0); }
 function memberGuild(){ if(!state||!state.memberOf) return null; stalePlayers(); const L=realData(state.memberOf.leaderCid); return L&&L.guild&&L.guild.members.some(m=>m.cid===state.cid)?{g:L.guild,leader:L}:null; }
 function realCandidates(){ stalePlayers(); if(!GI.at||now()-GI.at>15000) setTimeout(loadInvites,0); const A=gActing(), g=A?A.g:state.guild, lc=A?A.leaderCid:state.cid, sent=GI.sent.concat(GI.offSent||[]);
   return (ONLINE.all||[]).filter(p=>p.id!==state.cid&&p.id!==lc&&p.level>=GUILD_UNLOCK&&!g.members.some(m=>m.cid===p.id)&&!p.data.guild&&!p.data.memberOf)
@@ -6512,7 +6515,7 @@ async function donateToGuild(a,cur='ft'){ const mo=state.memberOf, L=(ONLINE.all
     const {data,error}=await SB.from('guild_donations').insert({from_char:state.cid,from_user:ONLINE.user.id,from_name:state.name,leader_char:mo.leaderCid,leader_user:L.user_id,amount:a,currency:cur}).select('*');
     if(error){ console.warn(error); return toast(/relation|does not exist|schema cache|guild_donations/i.test(error.message||'')?'A befizetéshez frissíteni kell az adatbázist (guild_donations tábla).':srvMsg(error,'Nem sikerült befizetni, próbáld újra.')); }
     if(cur==='pog') state.pog-=a; else { state.gold-=a; track('donate',a); }   // a napi „Fizess be a céhbe” feladat a tagoknál is számoljon
-    if(data&&data.length) GDON.rows=(GDON.rows||[]).concat(data); else GI.myDon.push({leader_char:mo.leaderCid,from_char:state.cid,amount:a,currency:cur,local:true}); GDON.at=now(); save(); render(); sfx('coins'); toast(cur==='pog'?`+${a} pogácsa a céh kasszájába. Köszi!`:`+${fmt(a)} Ft a céh kasszájába. Köszi!`);
+    if(data&&data.length) GDON.rows=(GDON.rows||[]).concat(data); else GI.myDon.push({leader_char:mo.leaderCid,from_char:state.cid,from_name:state.name,amount:a,currency:cur,local:true}); GDON.at=now(); save(); render(); sfx('coins'); toast(cur==='pog'?`+${a} pogácsa a céh kasszájába. Köszi!`:`+${fmt(a)} Ft a céh kasszájába. Köszi!`);
   } finally{ GI.donBusy=false; } }
 async function officerKick(cid,name){ const mg=memberGuild(); if(!mg||!isOfficer()||!cid) return; const lc=state.memberOf.leaderCid;
   if(gOfficers(mg.g).includes(cid)) return toast(HT('Tisztet csak a vezető rúghat ki.','Only the leader can kick an officer.'));
