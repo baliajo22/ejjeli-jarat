@@ -1067,6 +1067,9 @@ details.install-card ol{margin:10px 0 0;padding-left:20px;display:flex;flex-dire
 .tab svg{width:22px;height:22px}
 .tab[aria-current="page"]{color:var(--sodium)}
 .tab[aria-current="page"]::before{content:"";position:absolute;top:-1px;left:25%;right:25%;height:3px;background:var(--sodium);border-radius:0 0 3px 3px}
+.tab .chat-b{position:absolute;top:4px;right:calc(50% - 22px);width:17px;height:17px;filter:drop-shadow(0 0 5px rgba(255,90,90,.75)) drop-shadow(0 1px 1px rgba(0,0,0,.6));animation:chatPop .5s cubic-bezier(.2,1.6,.4,1) both}
+.tab .chat-b svg{width:100%;height:100%;display:block}.tab .chat-b path{fill:var(--bad);stroke:#fff;stroke-width:1.4;stroke-linejoin:round}.tab .chat-b circle{fill:#fff}
+@keyframes chatPop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
 .tab .dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;background:var(--bad);border-radius:50%}
 
 /* create */
@@ -4099,10 +4102,11 @@ function renderHud(){
     <div class="chips"><div class="chip-row"><span class="chip ft-chip" title="Forint">${ic('coin','ic-gold')}${fmt(state.gold)} Ft</span>${SB&&ONLINE.user&&!twaNow()?`<button class="chip pog-chip shop-chip" data-act="shop" title="Pogácsabolt" aria-label="Pogácsabolt">${pogIc()}${state.pog||0}<span class="shop-plus">+</span></button>`:`<span class="chip pog-chip" title="Bűvös pogácsa: időt spórol, azonnal harcolhatsz vele">${pogIc()}${state.pog||0}</span>`}</div><div class="chip-row">${mailBtn()}${langBtn()}<button class="chip snd" data-act="sound" title="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}" aria-label="${SFX.on?'Hang kikapcsolása':'Hang bekapcsolása'}">${ic(SFX.on?'snd':'mute')}</button><span class="chip" title="Kávé: ebből telik a küldetésekre">${ic('coffee','ic-coffee')}<span id="en">${state.energy}</span>/${ENERGY_MAX}</span></div></div>
   </div></header>`;
 }
+const CHATB=()=>!!MB.unread&&state.level>=GUILD_UNLOCK&&!(view==='ceh'&&guildTab==='chat');
 function renderTabs(){
   const t=[['karakter','Karakter'],['kocsma','Kocsma'],['bolt','Bolt'],['rang','Ranglétra'],['arena','Aréna'],['kazamata','Kazamata'],['ceh','Céh']];
   const ready = state.active && state.active.endsAt<=now();
-  return `<nav class="tabs"><div class="in">${t.map(([k,l])=>`<button class="tab" data-act="view" data-v="${k}" ${view===k||(k==='karakter'&&view==='lakas')?'aria-current="page"':''}>${TAB_ICON[k]}${l}${(k==='kocsma'&&(ready||wheelFreeReady()||tasksClaimable())&&view!=='kocsma')||(k==='karakter'&&view!=='karakter'&&skillOpen()>=0)||(k==='ceh'&&view!=='ceh'&&state.level>=GUILD_UNLOCK&&(raidReady()||gwAttention()))||(k==='kazamata'&&view!=='kazamata'&&bossReady())||(k==='bolt'&&state.freeReshop&&view!=='bolt')?'<span class="dot"></span>':''}${(k==='kazamata'&&state.level<DUNGEON_UNLOCK)||(k==='ceh'&&state.level<GUILD_UNLOCK)?`<span class="lock-mini">${ic('lock')}</span>`:''}</button>`).join('')}</div></nav>`;
+  return `<nav class="tabs"><div class="in">${t.map(([k,l])=>`<button class="tab" data-act="view" data-v="${k}" ${view===k||(k==='karakter'&&view==='lakas')?'aria-current="page"':''}>${TAB_ICON[k]}${l}${k==='ceh'&&CHATB()?`<span class="chat-b" title="Új üzenet a céh chatben" aria-label="Új üzenet a céh chatben"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="10.5" r="1.4"/><circle cx="12" cy="10.5" r="1.4"/><circle cx="16" cy="10.5" r="1.4"/></svg></span>`:''}${(k==='kocsma'&&(ready||wheelFreeReady()||tasksClaimable())&&view!=='kocsma')||(k==='karakter'&&view!=='karakter'&&skillOpen()>=0)||(k==='ceh'&&!CHATB()&&view!=='ceh'&&state.level>=GUILD_UNLOCK&&(raidReady()||gwAttention()))||(k==='kazamata'&&view!=='kazamata'&&bossReady())||(k==='bolt'&&state.freeReshop&&view!=='bolt')?'<span class="dot"></span>':''}${(k==='kazamata'&&state.level<DUNGEON_UNLOCK)||(k==='ceh'&&state.level<GUILD_UNLOCK)?`<span class="lock-mini">${ic('lock')}</span>`:''}</button>`).join('')}</div></nav>`;
 }
 function questCost(q){
   return `<span class="with-ic">${ic('clock','ic-time')}${fmtDur(effDur(q))}${mountRed()?` <s class="muted">${fmtDur(q.dur)}</s>`:''}</span><span class="with-ic">${ic('coffee','ic-coffee')}−${qCost(q)} kávé</span>`;
@@ -6763,12 +6767,21 @@ function guildChat(){ const ch=guildChannel(); if(!ch) return []; if(MB.gcCh!==c
 async function loadGuildChat(ch){ if(!ch||MB.gcBusy) return; MB.gcBusy=true;
   try{ const {data,error}=await SB.from('messages').select('*').eq('kind','guild').eq('channel',ch).order('created_at',{ascending:false}).limit(60); MB.gcAt=now(); if(error) return;
     MB.gcCh=ch; const sig=data.map(r=>r.id).join(); MB.gc=data.reverse().map(r=>({id:r.id,at:Date.parse(r.created_at),from:r.from_name,fromCls:r.from_cls,fromKey:(r.from_char===state.cid?'c-':'p-')+r.from_char,body:r.body}));
-    if(sig!==MB.gcSig){ MB.gcSig=sig; refreshChat(); } }
+    gcMarkSeen(); if(sig!==MB.gcSig){ MB.gcSig=sig; refreshChat(); } }
   finally{ MB.gcBusy=false; } }
 async function sendGuildMsg(body){ body=cleanMsg(String(body||'').trim().slice(0,300)); const ch=guildChannel(); if(!body||!ch) return false; await flushCloud();
   const {error}=await SB.from('messages').insert({kind:'guild',channel:ch,from_char:state.cid,from_user:ONLINE.user.id,from_name:state.name,from_cls:state.cls+':'+(sexLook(state)||'m'),body});
   if(error){ msgErr(error); return false; } MB.gcAt=0; await loadGuildChat(ch); return true; }
 setInterval(()=>{ if(!state||!ONLINE.user||document.visibilityState!=='visible') return; if($('#gchat')) loadGuildChat(guildChannel()); if($('#mthread')||now()-MB.at>90000) loadMail(); },10000);
+// new guild-chat message while you are on another tab: a small speech bubble on the Céh tab (instead of the red dot)
+async function gcPeek(){ const ch=guildChannel(); if(!SB||!ONLINE.user||!state||!ch||MB.peekBusy||document.visibilityState!=='visible'||state.level<GUILD_UNLOCK) return; MB.peekBusy=true;
+  try{ const {data,error}=await SB.from('messages').select('id,from_char').eq('kind','guild').eq('channel',ch).order('created_at',{ascending:false}).limit(5); if(error||!data) return;
+    if(state.gcSeen==null){ state.gcSeen=data.length?data[0].id:0; save(); }
+    const un=!(view==='ceh'&&guildTab==='chat')&&data.some(r=>r.id>state.gcSeen&&r.from_char!==state.cid);
+    if(un!==!!MB.unread){ MB.unread=un; const ae=document.activeElement; if(!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))) render(); } }
+  catch(e){} finally{ MB.peekBusy=false; } }
+function gcMarkSeen(){ if(!state||!(view==='ceh'&&guildTab==='chat')||!MB.gc.length) return; const mx=Math.max(...MB.gc.map(m=>m.id||0)); if(mx>(state.gcSeen||0)){ state.gcSeen=mx; save(); } if(MB.unread){ MB.unread=false; } }
+setInterval(gcPeek,30000); setTimeout(gcPeek,6000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(gcPeek,500); });
 /* ---------- guild raid on the server: guild_raid_hits table ---------- */
 const RB={ch:null,rows:[],at:0,busy:false};
 async function loadRaid(ch){ if(!SB||!ONLINE.user||!ch||RB.busy) return; RB.busy=true;
