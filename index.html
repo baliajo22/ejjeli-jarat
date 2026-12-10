@@ -4853,6 +4853,10 @@ const CITY_BOSSES=[
 const BOSS_FREE=3, BOSS_PAID=5, BOSS_HP_BASE=10000, BOSS_HP_PER_LVL=3400; // sized so one player alone needs about a week of free hits
 // every class should matter about the same against the city boss
 const BOSS_CLS={kidobo:1.4,magus:1.3,futar:.72,zsebmetszo:.7};
+// from the week of 14 Dec: every new fighter adds to the boss's life by what THEY can do (their first hit x 30), not only by level,
+// so a strong team can no longer finish it in half a week. (The server's ej_boss_cap trigger uses the same rule: boss_scale.sql)
+const BOSS_DMG_K=30, BOSS_SCALE_FROM=new Date(2026,11,14).getTime();
+function bossAdd(wk,level,firstHit){ const base=(level||1)*BOSS_HP_PER_LVL, [y,m,d]=String(wk).split('-').map(Number); return new Date(y,m-1,d).getTime()>=BOSS_SCALE_FROM?Math.max(base,(firstHit||0)*BOSS_DMG_K):base; }
 function weekIndex(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return Math.round(d.getTime()/604800000); }
 function cityBoss(){ return CITY_BOSSES[((weekIndex()%CITY_BOSSES.length)+CITY_BOSSES.length)%CITY_BOSSES.length]; }
 function weekLeft(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)+7); return d.getTime()-now(); }
@@ -6673,7 +6677,7 @@ function installCard(){
 const BB={wk:null,rows:[],at:0,busy:false};
 async function loadBoss(){ if(!SB||!ONLINE.user||!state||BB.busy) return; BB.busy=true;
   try{ const wk=weekKey(); const {data,error}=await SB.from('world_boss_hits').select('id,char_id,name,cls,level,dmg').eq('week',wk).order('id',{ascending:true}).limit(20000); BB.at=now(); if(error){ console.warn(error); return; }
-    const m={}; let tot=0, mx=BOSS_HP_BASE; for(const h of data){ let r=m[h.char_id]; if(!r){ r=m[h.char_id]={key:'p-'+h.char_id,cid:h.char_id,name:h.name,cls:h.cls,level:h.level,dmg:0}; if(mx-tot>mx*.5) mx+=(h.level||1)*BOSS_HP_PER_LVL; } r.dmg+=h.dmg; tot+=h.dmg; r.level=Math.max(r.level,h.level); }
+    const m={}; let tot=0, mx=BOSS_HP_BASE; for(const h of data){ let r=m[h.char_id]; if(!r){ r=m[h.char_id]={key:'p-'+h.char_id,cid:h.char_id,name:h.name,cls:h.cls,level:h.level,dmg:0}; if(mx-tot>mx*.5) mx+=bossAdd(wk,h.level,h.dmg); } r.dmg+=h.dmg; tot+=h.dmg; r.level=Math.max(r.level,h.level); }
     BB.rows=Object.values(m); BB.max=mx; BB.wk=wk; if(view==='kazamata'&&kazTab==='boss'&&!battle) render(); }
   finally{ BB.busy=false; } }
 function bossBoard(){ const wk=weekKey(); if(BB.wk!==wk||now()-BB.at>20000) setTimeout(loadBoss,0);
