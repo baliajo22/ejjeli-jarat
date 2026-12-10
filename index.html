@@ -6378,6 +6378,9 @@ async function loadPlayers(){
   if(!SB||!ONLINE.user||ONLINE.loadingPlayers) return; ONLINE.loadingPlayers=true;
   try{ const {data:top,error}=await pubSelect(c=>SB.from('characters').select(c).order('rating',{ascending:false}).limit(150)); if(error) throw error;
     let data=top.slice(); top.forEach(p=>{ p._top=1; }); ONLINE.myRank=null;
+    const publish=data=>{ ONLINE.all=data.filter(p=>p.data&&p.data.stats&&(!p.suspect||p.user_id===ONLINE.user.id)); { let k=0; ONLINE.all.forEach(p=>{ if(p._top) p.rank=++k; }); } ONLINE.all.forEach(p=>{ p.sex=sexLook({...p.data,cls:p.cls})||'m'; }); ONLINE.players=ONLINE.all.filter(p=>p.user_id!==ONLINE.user.id); const me=data.find(p=>state&&p.id===state.cid); ONLINE.myRating=me?me.rating:1000; ONLINE.playersAt=now(); };
+    // first load: show the top list right away (the challenge buttons!), the extra rank queries below only refine it
+    if(!ONLINE.playersAt){ publish(top); if((view==='arena'||view==='ceh')&&!battle) render(); }
     // a top 150 mellé: a pontos létszám, és ha a hősöd nincs benne, a körülötted állók a valódi helyezéssel
     try{ const cnt=q=>PUB_SUS?q.eq('suspect',false):q;
       const tot=await cnt(SB.from('characters').select('id',{count:'exact',head:true})); if(!tot.error&&tot.count!=null) ONLINE.total=tot.count;
@@ -6389,7 +6392,7 @@ async function loadPlayers(){
           if(nb.length){ nb.sort((a,b)=>b.rating-a.rating); const ab=await cnt(SB.from('characters').select('id',{count:'exact',head:true}).gt('rating',nb[0].rating)); const base=ab.error||ab.count==null?150:ab.count; nb.forEach((p,i)=>{ p.rank=base+1+i; }); data=data.concat(nb); } } } }
     catch(e){ console.warn('rank window',e); }
     const mine=data.find(p=>state&&p.id===state.cid); if(mine&&mine.suspect&&!ONLINE.susNote){ ONLINE.susNote=true; toast('A szerver szokatlan változást észlelt a hősödnél, ezért egyelőre nem jelenik meg a ranglistán és nem harcolhat az arénában. Ha tévedés, szólj a játék gazdájának.'); }
-    ONLINE.all=data.filter(p=>p.data&&p.data.stats&&(!p.suspect||p.user_id===ONLINE.user.id)); { let k=0; ONLINE.all.forEach(p=>{ if(p._top) p.rank=++k; }); } ONLINE.all.forEach(p=>{ p.sex=sexLook({...p.data,cls:p.cls})||'m'; }); ONLINE.players=ONLINE.all.filter(p=>p.user_id!==ONLINE.user.id); const me=data.find(p=>state&&p.id===state.cid); ONLINE.myRating=me?me.rating:1000; ONLINE.playersAt=now();
+    publish(data);
     if((view==='arena'||view==='ceh')&&!battle) render(); if(view==='rang'&&!battle){ const sig=ONLINE.all.map(p=>[p.id,p.rating,p.level,p.data&&p.data.frame,p.data&&((p.data.guild&&p.data.guild.name)||(p.data.memberOf&&p.data.memberOf.name))].join(':')).join('|')+'#'+ONLINE.total;
       if(!$('#rlist')||!RANG.sig) { RANG.sig=sig; render(); } else if(sig!==RANG.sig){ RANG.sig=sig; const l=$('#rlist'), y=l?l.scrollTop:0, wy=window.scrollY; rangRefresh(); if(l) l.scrollTop=y; window.scrollTo(0,wy); } } }
   catch(e){ ONLINE.playersAt=now(); console.warn(e); } finally{ ONLINE.loadingPlayers=false; }
@@ -6427,7 +6430,7 @@ async function doOnlineDuel(id,pay){ if(SB&&ONLINE.guest&&!ONLINE.user){ openGue
     rw=`<span class="chip">${ic('coin','ic-gold')}+${g} Ft</span><span class="chip">${ic('xp','ic-xp')}+${x} XP</span><span class="chip">${ic('fame','ic-fame')}+10 hírnév</span>`; }
   else { state.fame=Math.max(0,state.fame-5); state.losses++; rw=`<span class="chip">${ic('fame','ic-fame')}−5 hírnév</span>`; }
   const delta=+R.delta||0; rw+=`<span class="chip rank-chip ${delta>=0?'up':'down'}">${ic('trophy')}${delta>=0?'+':''}${delta} rangpont</span>`;
-  state.arenaReadyAt=now()+ARENA_CD; save(); ONLINE.playersAt=0; openBattle(me,o,res,rw); }
+  state.arenaReadyAt=now()+ARENA_CD; save(); ONLINE.playersAt=1; openBattle(me,o,res,rw); }
 async function doOnlineDuelLocal(id,pay){
   INSPECT=null; const p=ONLINE.players.find(x=>x.id===id); if(!p) return;
   if(state.arenaReadyAt>now()&&!(pay&&spendPog(1))) return;
@@ -6440,7 +6443,7 @@ async function doOnlineDuelLocal(id,pay){
   try{ const {data:delta,error}=await SB.rpc('arena_result',{attacker:state.cid,defender:id,won:res.win}); if(error) throw error;
     rw+=`<span class="chip rank-chip ${delta>=0?'up':'down'}">${ic('trophy')}${delta>=0?'+':''}${delta} rangpont</span>`; }
   catch(e){ rw+=`<span class="note">A rangpontot most nem sikerült elmenteni.</span>`; }
-  ONLINE.playersAt=0; openBattle(me,o,res,rw);
+  ONLINE.playersAt=1; openBattle(me,o,res,rw);
 }
 /* ---------- guilds with real players: invites live in the guild_invites table ---------- */
 const GI={sent:[],got:[],at:0,busy:false,sig:'',myDon:[]};
