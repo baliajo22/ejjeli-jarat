@@ -156,6 +156,8 @@ h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0;letter-spacing:
 @keyframes shine{0%{background-position:130% 0}60%,100%{background-position:-30% 0}}
 .itile.empty{background:var(--panel);box-shadow:inset 0 0 0 2px var(--line);display:grid;place-items:center;color:var(--line)}
 .itile.empty svg{width:60%;height:60%;padding:0}
+.slot-pic{display:block;width:100%;height:100%;object-fit:contain;padding:4px;box-sizing:border-box}
+.itile.empty .slot-pic{opacity:.38;filter:grayscale(.85) brightness(.9)}
 
 /* HUD */
 .hud{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--concrete);border-bottom:1px solid var(--line);padding-block:10px}
@@ -566,7 +568,7 @@ small.up{color:var(--ok)} small.down{color:var(--bad)} small.eq{color:var(--mute
 .gw-btns .btn{flex:1}
 .mat-ic{display:inline-block;width:32px;height:32px;flex:none;vertical-align:middle}
 .mat-ic.sm{width:20px;height:20px}
-.mat-ic svg{width:100%;height:100%;display:block}
+.mat-ic svg,.mat-ic img{width:100%;height:100%;display:block;object-fit:contain}
 .mat-row{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .mat{display:flex;flex-direction:column;align-items:center;gap:2px;background:var(--panel);border-radius:10px;padding:8px 4px;text-align:center}
 .mat b{font-size:16px}
@@ -579,6 +581,8 @@ small.up{color:var(--ok)} small.down{color:var(--bad)} small.eq{color:var(--mute
 .cslot{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;color:inherit;font:inherit;font-size:10px;cursor:pointer}
 .cslot .itile{width:34px;height:34px}
 .cslot.on{border-color:var(--sodium);color:var(--sodium)}
+.cslot.on .itile.empty .slot-pic,.craft-prev .slot-pic{opacity:1;filter:none}
+.cslot:not(.on) .itile.empty .slot-pic{opacity:.6}
 .craft-rar,.craft-stats{display:flex;flex-wrap:wrap;gap:6px}
 .crar,.cstat{display:inline-flex;align-items:center;gap:5px;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:6px 12px;color:inherit;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .crar.r0{color:var(--r-common)} .crar.r1{color:var(--r-uncommon)} .crar.r2{color:var(--r-rare)} .crar.r3{color:var(--r-epic)} .crar.r4{color:var(--r-special)}
@@ -611,7 +615,9 @@ small.up{color:var(--ok)} small.down{color:var(--bad)} small.eq{color:var(--mute
 .chest-banner>div{flex:1}
 .chest-stage{position:relative;height:170px;display:grid;place-items:center}
 .chest-big{width:140px;height:140px;position:relative;z-index:2}
-.chest-big svg{width:100%;height:100%}
+.chest-big svg,.chest-big img{width:100%;height:100%;object-fit:contain}
+.chest-big img.ic.pic{transform:scale(1.05)}
+.chest-big.opened img.ic.pic{filter:brightness(1.1) drop-shadow(0 0 18px rgba(242,194,48,.8))}
 .chest-big.shake{animation:chestshake .5s ease-in-out infinite}
 .chest-big.opened{animation:chestpop .5s cubic-bezier(.3,1.7,.5,1)}
 .chest-rays{position:absolute;width:240px;height:240px;border-radius:50%;background:repeating-conic-gradient(rgba(242,194,48,.35) 0 12deg,transparent 12deg 30deg);opacity:0;transition:opacity .4s;animation:spin 8s linear infinite}
@@ -2119,7 +2125,15 @@ Object.assign(SLOT_EMPTY,{
   gyuru:'<circle cx="12" cy="14" r="6"/><path d="M10 8l2-4 2 4"/>',
   nyaklanc:'<path d="M5 3c0 8 3 12 7 12s7-4 7-12"/><circle cx="12" cy="18" r="3"/>'
 });
-const emptyTile=k=>`<div class="itile empty"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SLOT_EMPTY[k]}</svg></div>`;
+// painted pictures for the equipment slots (the empty slot shows its picture dimmed; the weapon follows the class)
+const SLOT_PICS={fej:['i_usanka','i_svajci','i_alufolia','i_bukosisak','i_mikulas','i_banyasz','i_fulvedo','i_hegpajzs'],test:['i_pufi','i_flanel','i_szakacs','i_bunda','i_mentos','i_focimez','i_esokabat','i_zako'],kesztyu:['i_szegkesztyu','i_ujjatlan','i_kerteszk','i_hegkesztyu','i_latex','i_sutok','i_kapusk'],kabala:['i_patko','i_kocka','i_paprika','i_lanchid','i_likor','i_kaktusz','i_torpe','i_kisallat','i_matrjoska'],cipo:['i_gumicsizma','i_tusarku','i_hotaposo','i_stoplis','i_fapapucs','i_vilagito','i_mamusz','i_cowboy'],ov:['i_bajnoki','i_dobozov','i_szegov','i_penzov','i_kulcsov','i_feketeov','i_sulyov'],gyuru:['i_koponya','i_rubin','i_nyaloka','i_anya','i_boxer','i_smaragd','i_borostyan','i_kigyo'],nyaklanc:['i_rapper','i_capafog','i_sip','i_kulcsmadzag','i_kagylo','i_lakatsziv','i_pogamedal']};
+const WPN_PICS={kidobo:['i_sorcsap','i_lakat','i_dako','i_bowling','i_szeklab'],magus:['i_izzopalca','i_tarot','i_antenna','i_lottokonyv','i_hogombgomb'],zsebmetszo:['i_tusaroktor','i_kototu','i_csavarhuzo','i_kampo'],futar:['i_vizipisztoly','i_iij','i_kupak','i_petarda','i_teniszagyu']};
+// which picture an empty slot shows changes every time you open a screen (SLOT_ROT), and differs from slot to slot
+let RENDER_VIEW='';
+let SLOT_ROT=Math.floor(Math.random()*1000);
+const slotPic=(k,c='')=>{ const cls=typeof state!=='undefined'&&state&&state.cls, L=k==='fegyver'?(WPN_PICS[cls]||WPN_PICS.kidobo):(SLOT_PICS[k]||['i_anya']), n=SLOT_ORDER.indexOf(k); return `<img class="slot-pic ${c}" src="items/${L[(SLOT_ROT+(n<0?0:n)*3)%L.length]}.webp" alt="" aria-hidden="true" draggable="false" decoding="async">`; };
+const SLOT_ORDER=['fegyver','fej','nyaklanc','test','gyuru','kesztyu','ov','cipo','kabala'];
+const emptyTile=k=>`<div class="itile empty">${slotPic(k)}</div>`;
 
 /* ================= portraits ================= */
 const CLASS_ART={
@@ -3400,7 +3414,7 @@ const RAR_EN=['Common','Good','Rare','Epic','Special'];
 const MAT_EN=['Rusty bolt','Neon dust','Moon crystal','Midnight essence','Wisp spark'];
 const HT=(hu,en)=>LANG==='en'?en:hu;
 const HELP_IC=`<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.01"/></svg>`;
-const hTile=(r,slot='test')=>`<span class="itile t${r} h-tile" style="--rc:${RCOL[r]}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SLOT_EMPTY[slot]}</svg></span>`;
+const hTile=(r,slot='test')=>`<span class="itile t${r} h-tile" style="--rc:${RCOL[r]}">${slotPic(slot,'on')}</span>`;
 const hRar=r=>`<b style="color:${RCOL[r]}">${HT(RAR_NAME[r],RAR_EN[r])}</b>`;
 const hMat=(i,n)=>`<span class="h-mat">${matIc(i,'sm')}${n!=null?`<b>${n}×</b>`:''}</span>`;
 const hArrow=`<span class="h-arrow" aria-hidden="true">→</span>`;
@@ -4009,6 +4023,7 @@ function safGrid(){ if(!IS_SAFARI) return; const m=document.querySelector('main.
   try{ if(safGrid.ro) safGrid.ro.disconnect(); let first=true; safGrid.ro=new ResizeObserver(()=>{ if(first){ first=false; return; } cancelAnimationFrame(safGrid.raf); safGrid.raf=requestAnimationFrame(safGrid); }); for(const c of kids) safGrid.ro.observe(c); if(safGrid.mo) safGrid.mo.disconnect(); safGrid.mo=new MutationObserver(()=>{ cancelAnimationFrame(safGrid.raf); safGrid.raf=requestAnimationFrame(safGrid); }); safGrid.mo.observe(m,{childList:true}); for(const c of m.querySelectorAll('.kar-cols,.kc')) safGrid.mo.observe(c,{childList:true}); }catch(e){} }
 if(IS_SAFARI) addEventListener('resize',()=>{ clearTimeout(safGrid.t); safGrid.t=setTimeout(safGrid,150); });
 function render(){
+  if(RENDER_VIEW!==view+'/'+boltTab){ RENDER_VIEW=view+'/'+boltTab; SLOT_ROT++; }
   applyWinter();
   const app=$('#app');
   hideTip();
@@ -4346,10 +4361,10 @@ function openChest(){ if(!(state.chests>0)) return; state.chests--; const rw=CHE
   save();
   $('#overlay-root').innerHTML=`<div class="overlay"><div class="mg-card chest-card" data-act="noop" role="dialog" aria-label="Heti láda">
     <span class="label">${ic('pin')}Heti láda</span><h2>Mi lehet benne?</h2>
-    <div class="chest-stage"><div class="chest-big shake" id="chestbig">${svg(CHEST_ART(false))}</div><div class="chest-rays" id="chestrays"></div></div>
+    <div class="chest-stage"><div class="chest-big shake" id="chestbig">${pic('chest_closed','chest-pic')}</div><div class="chest-rays" id="chestrays"></div></div>
     <div class="chest-rw" id="chestrw"></div><div id="chestend"></div></div></div>`;
   sfx('knock'); setTimeout(()=>sfx('knock'),500);
-  setTimeout(()=>{ const c=$('#chestbig'); if(!c) return; c.classList.remove('shake'); c.innerHTML=svg(CHEST_ART(true)); c.classList.add('opened'); $('#chestrays').classList.add('on'); sfx('levelup');
+  setTimeout(()=>{ const c=$('#chestbig'); if(!c) return; c.classList.remove('shake'); c.innerHTML=pic('chest','chest-pic'); c.classList.add('opened'); $('#chestrays').classList.add('on'); sfx('levelup');
     rw.forEach((x,i)=>setTimeout(()=>{ const box=$('#chestrw'); if(!box) return;
       const html=x.k==='item'?`<div class="crw r${x.it.rar}" data-tip="loot:${x.it.id}">${itemTile(x.it)}<div><b class="item-name r${x.it.rar}">${esc(x.it.name)}</b><div class="note">${RAR_NAME[x.it.rar]}${x.ok?'':' · tele a hátizsák, eladva'}</div></div></div>`
         :x.k==='pog'?`<div class="crw">${pogIc()}<div><b>+${x.n} pogácsa</b></div></div>`
@@ -4684,7 +4699,7 @@ const MATS=[
   {id:'esszencia',name:'Éjféli esszencia', art:()=>`<path d="M26 10h12v10c8 4 12 12 12 20a18 18 0 01-36 0c0-8 4-16 12-20z" fill="${PU}"/><path d="M22 40a10 10 0 0020 0" fill="none" stroke="#e3c9ff" stroke-width="2"/><rect x="24" y="6" width="16" height="6" rx="2" fill="${BR}"/>${star4(32,36,4,Y)}`},
   {id:'szikra',   name:'Lidércszikra',     art:()=>`<path d="M32 4c6 12 18 16 18 32a18 18 0 01-36 0c0-10 6-14 8-22 4 6 4 10 10 12-2-10-2-16 0-22z" fill="${OR}"/><path d="M32 30c4 6 8 8 8 14a8 8 0 01-16 0c0-6 4-8 8-14z" fill="${Y}"/>`}
 ];
-const matIc=(i,sz='')=>`<span class="mat-ic ${sz}">${svg(MATS[i].art())}</span>`;
+const matIc=(i,sz='')=>`<span class="mat-ic ${sz}"><img src="ic/mat_${i}.webp" alt="" aria-hidden="true" draggable="false" decoding="async"></span>`;
 // taking an item apart gives one material of its own colour
 function disenchantYield(it){ return {[MATS[it.rar].id]:1}; }
 // crafting: 3 of the chosen colour + 2 of the colour below
@@ -4727,7 +4742,7 @@ function renderMuhely(){
     <div><div class="note" style="margin-bottom:6px">1. Mit készítesz?</div><div class="craft-slots">${SLOTS.map(([k,nm])=>`<button class="cslot ${CRAFT.slot===k?'on':''}" data-act="cslot" data-k="${k}">${emptyTile(k)}<span>${nm}</span></button>`).join('')}</div></div>
     <div><div class="note" style="margin-bottom:6px">2. Milyen minőségű?</div><div class="craft-rar">${RAR_NAME.map((nm,i)=>`<button class="crar r${i} ${r===i?'on':''}" data-act="crar" data-r="${i}">${nm}</button>`).join('')}</div></div>
     <div><div class="note" style="margin-bottom:6px">3. Válassz ${n} tulajdonságot <span class="mono">(${CRAFT.stats.length}/${n})</span></div><div class="craft-stats">${STATS.map(([k,nm])=>`<button class="cstat ${CRAFT.stats.includes(k)?'on':''} ${state.cls&&CLASSES[state.cls].main===k?'main':''}" data-act="cstat" data-k="${k}">${ic(k,'ic-'+k)}${nm}</button>`).join('')}</div></div>
-    <div class="craft-prev"><div class="itile t${r}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${SLOT_EMPTY[CRAFT.slot]}</svg></div><div><div class="item-name r${r}">${RAR_NAME[r]} ${SLOT_NAME[CRAFT.slot].toLowerCase()} · ${state.level}. szint</div><div class="item-stats">${craftPreview()||'<span class="note">Válassz tulajdonságot</span>'}</div></div></div>
+    <div class="craft-prev"><div class="itile t${r}">${slotPic(CRAFT.slot,'on')}</div><div><div class="item-name r${r}">${RAR_NAME[r]} ${SLOT_NAME[CRAFT.slot].toLowerCase()} · ${state.level}. szint</div><div class="item-stats">${craftPreview()||'<span class="note">Válassz tulajdonságot</span>'}</div></div></div>
     <div class="row between"><span class="row" style="gap:6px;flex-wrap:wrap">${costHtml(cost)}<span class="mat-cost ${state.gold>=fee?'':'short'}">${ic('coin','ic-gold')}${fmt(fee)} Ft</span>${CRAFT_POG[r]?`<span class="mat-cost ${(state.pog||0)>=CRAFT_POG[r]?'':'short'}">${pogIc()}${CRAFT_POG[r]}</span>`:''}</span>
       <button class="btn primary" data-act="craft" ${CRAFT.stats.length!==n||!canPay(cost)||state.gold<fee||(state.pog||0)<CRAFT_POG[r]||state.inv.length>=INV_MAX?'disabled':''}>${ic('refresh')}Elkészítem</button></div>
     ${state.inv.length>=INV_MAX?'<p class="note">Tele a hátizsák, előbb szedj szét vagy adj el valamit.</p>':''}
