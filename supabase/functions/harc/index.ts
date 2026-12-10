@@ -3,7 +3,7 @@
    Az arénaharcot és a céhharcot itt számolja ki a szerver, a telefon csak visszajátssza.
    A harcszabályok lent a játék kódjából vannak kimásolva (generált rész), kézzel ne írd át. */
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-const VERSION = "2026.12.01 14:00";
+const VERSION = "2026.12.10 09:00";
 
 /* ---------- a játék kódjának szerveres helyettesítői ---------- */
 let state = { cid: "\u0000szerver" };          // a szerveren nincs "saját" hős
@@ -51,6 +51,7 @@ function genFighter(name, lvl, mult, cls){
   const fx=enemyFx(lvl);
   return {name, cls, level:lvl, stats:s, wMin:Math.round((e*1.6+2)*mult), wMax:Math.round((e*2.4+4)*mult), armor:Math.round(e*rand(5,9)*mult), hp:Math.round(maxHp(s.con,e,cls)*(1+(fx.hp||0))), fx};
 }
+const PVP_LVL=.01, PVP_LVL_CAP=.15;
 function strike(att, def, followUp){
   const ac=CLASSES[att.cls], dc=CLASSES[def.cls], mag=att.cls==='magus';
   if(!mag && Math.random()<MISS) return {dmg:0,miss:true};
@@ -61,6 +62,7 @@ function strike(att, def, followUp){
   let dmg = (rand(att.wMin, att.wMax) + att.stats[m]*STAT_DMG) * ac.dmg * (1 - resist(def.stats[m], def.level)*(1-pierce)) * (1+(af.dmg||0));
   if(att.cls!=='magus') dmg *= 1-armorRed(def)*(1-pierce);
   const crit=Math.random()<critChance(att); if(crit) dmg*=2+(af.critx||0);
+  if(att.real&&def.real) dmg*=1+Math.max(-PVP_LVL_CAP,Math.min(PVP_LVL_CAP,(att.level-def.level)*PVP_LVL));   // player vs player: 1% damage per level of difference (max 15%) for the higher level one
   return {dmg:Math.max(1,Math.round(dmg)), crit};
 }
 function simulate(a,b){

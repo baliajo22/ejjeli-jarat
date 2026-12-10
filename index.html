@@ -3142,7 +3142,7 @@ function armorRed(f){return Math.min(CLASSES[f.cls].maxArmor, f.armor/Math.max(1
 function playerFighter(){
   const s=effStats(), w=state.equip.fegyver;
   const fx=skillFx(state);
-  return {name:state.name, cls:state.cls, level:state.level, stats:s, wMin:w?w.min:1, wMax:w?w.max:3, armor:Math.round(totalArmor()*(1+(fx.armor||0))), hp:Math.round(maxHp(s.con,state.level,state.cls)*(1+(fx.hp||0))), art:artOf(state.cls,sexLook(state)), wpn:w&&w.base, fx, frame:state.frame||''};
+  return {name:state.name, cls:state.cls, level:state.level, stats:s, wMin:w?w.min:1, wMax:w?w.max:3, armor:Math.round(totalArmor()*(1+(fx.armor||0))), hp:Math.round(maxHp(s.con,state.level,state.cls)*(1+(fx.hp||0))), art:artOf(state.cls,sexLook(state)), wpn:w&&w.base, fx, frame:state.frame||'', real:true};
 }
 // enemies ramp up gently over the first levels, then catch up with the normal curve by level 9
 function enemyLvl(l){ return 1+(l-1)*ENEMY_GROW; }
@@ -4792,6 +4792,7 @@ function inspectOf(key){
   const r=npcLook(e), o=state.arena.find(x=>x.id===key); if(o) r.duel=key; return r;
 }
 function fDmg(f){ const c=CLASSES[f.cls], b=f.stats[c.main]*STAT_DMG, mu=1+((f.fx&&f.fx.dmg)||0); return `${c.hits>1?c.hits+'× ':''}${Math.round((f.wMin+b)*c.dmg*mu)}–${Math.round((f.wMax+b)*c.dmg*mu)}`; }
+function lvlEdge(me,f){ const b=Math.max(-PVP_LVL_CAP,Math.min(PVP_LVL_CAP,(me.level-f.level)*PVP_LVL)); return (1+b)/(1-b); }   // the level advantage in player fights
 function fAvg(f){ const c=CLASSES[f.cls]; return ((f.wMin+f.wMax)/2+f.stats[c.main]*STAT_DMG)*c.dmg*(c.hits||1)*(1+((f.fx&&f.fx.dmg)||0)); }
 function openInspect(key){ if(key&&state&&key.slice(2)===state.cid) key='me'; const x=inspectOf(key); if(!x){ toast('Ennek a játékosnak az adatai most nem érhetők el.'); return; } const st=key==='me'?state:key.startsWith('c-')?realData(key.slice(2)):key.startsWith('p-')?realData(key.slice(2)):null;
   if(st){ x.skills=(st.skills||[]).map((c,i)=>c==null?null:(SKILLS[st.cls]||[])[i]&&SKILLS[st.cls][i][c]).filter(Boolean); }
@@ -4805,7 +4806,7 @@ function renderInspect(){
   const cmp=(a,b,fmtv)=>x.me?'':`<small class="${a>b*1.03?'down':a<b*.97?'up':'eq'}">te: ${fmtv?fmtv(b):b}</small>`;
   const slot=k=>{ const it=x.equip[k]; return `<div class="dslot" ${it?`data-tip="ins:${k}"`:''}>${it?itemTile(it):emptyTile(k)}<span class="dslot-l">${SLOT_NAME[k]}</span></div>`; };
   const w=x.equip.fegyver;
-  const verdict=x.me?'':(()=>{ const r=(me.hp*fAvg(me))/(f.hp*fAvg(f)); return r>1.35?['Könnyű ellenfél','up']:r>1.05?['Neked áll a zászló','up']:r>.8?['Kiegyenlített','eq']:r>.55?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; })();
+  const verdict=x.me?'':(()=>{ const r=(me.hp*fAvg(me))*(f.real?lvlEdge(me,f):1)/(f.hp*fAvg(f)); return r>1.35?['Könnyű ellenfél','up']:r>1.05?['Neked áll a zászló','up']:r>.8?['Kiegyenlített','eq']:r>.55?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; })();
   $('#overlay-root').innerHTML=`<div class="overlay" data-act="closeinsp"><div class="ins-card" role="dialog" aria-label="${esc(x.name)}" data-act="noop">
     <button class="ins-x" data-act="closeinsp" aria-label="Bezárás">×</button>
     <div class="doll">${dollFrame(x)}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
