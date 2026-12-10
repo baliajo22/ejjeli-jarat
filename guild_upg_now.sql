@@ -42,6 +42,7 @@ begin
     raise exception 'EJ_UPG: csak tiszt fejleszthet'; end if;
   l := coalesce(public.ej_num(g->'upg'->upg), 0)::int;
   if l >= 30 then raise exception 'EJ_UPG: ez már a legmagasabb szint'; end if;
+  if upg = 'klub' and 5 + 2 * l >= 40 then raise exception 'EJ_UPG: a céh már elérte a 40 fős maximumot'; end if;
   c := round(250 * power(l + 1, 2) / 10.0) * 10;          -- ugyanaz, mint a játékban: upgCost
   p := case when l >= 10 then l - 9 else 0 end;            -- upgPog
   t := coalesce(public.ej_num(g->'treasury'), 0); gp := coalesce(public.ej_num(g->'pog'), 0);

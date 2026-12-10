@@ -24,7 +24,7 @@ begin
     end if;
     keep := keep || jsonb_build_array(m);
   end loop;
-  cap := 5 + 2 * coalesce(nullif(g->'upg'->>'klub','')::int, 0);
+  cap := least(40, 5 + 2 * coalesce(nullif(g->'upg'->>'klub','')::int, 0));   -- legfeljebb 40 fős céh
   for r in select i.to_char, c.name, c.cls, c.level from public.guild_invites i join public.characters c on c.id = i.to_char
            where i.from_char = new.id and i.status in ('accepted','joined') and i.to_char <> new.id order by i.created_at loop
     if not exists (select 1 from jsonb_array_elements(keep) e where e->>'cid' = r.to_char) and jsonb_array_length(keep) + 1 < cap then

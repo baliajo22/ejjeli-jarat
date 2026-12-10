@@ -2892,7 +2892,7 @@ const G_B=['Holdfarkasok','Villamosvadászok','Pincepatkányok','Neonlovagok','L
 const GUILD_UPG=[
   {id:'kincstar',name:'Kincstár',icon:'coin',desc:'Több forint minden küldetésből, kazamatából, arénából.',fx:l=>`+${l*2}% forint`},
   {id:'edzo',name:'Edzőterem',icon:'xp',desc:'Több XP mindenből.',fx:l=>`+${l*2}% XP`},
-  {id:'klub',name:'Klubhelyiség',icon:'user',desc:'Több férőhely a céhben.',fx:l=>`${5+l*2} fő`},
+  {id:'klub',name:'Klubhelyiség',icon:'user',desc:'Több férőhely a céhben.',fx:l=>`${Math.min(GUILD_MAX,5+l*2)} fő`},
   {id:'fegyver',name:'Fegyverraktár',icon:'sword',desc:'Erősebb a céh minden harcosa a céhharcban.',fx:l=>`+${l*2}% sebzés`}
 ];
 function genGuildLadder(){ const n=new Set(); while(n.size<GUILD_N-1) n.add(`${pick(G_A)} ${pick(G_B)}`); return [...n].map((name,i)=>({id:uid(),name,emblem:pick(Object.keys(EMBLEMS)),off:Math.round(6-i*9/(GUILD_N-2)),size:Math.max(4,12-Math.floor(i/2))})).concat([{me:true}]); }
@@ -2900,7 +2900,9 @@ function genCandidates(){ return Array.from({length:5},()=>({id:uid(),name:`${pi
 function gUpg(k){ const G=state.guild||(memberGuild()||{}).g; return G?G.upg[k]||0:0; }
 function goldMult(){ return 1+(typeof evGold==='function'?evGold():0)+.02*gUpg('kincstar')+.01*raidKills()+((state&&skillFx(state).gold)||0)+((state&&homeFx(state).gold)||0); }
 function xpMult(){ return 1+.02*gUpg('edzo')+.01*raidKills()+((state&&skillFx(state).xp)||0); }
-function guildCap(){ return 5+2*gUpg('klub'); }
+const GUILD_MAX=40;
+function guildCap(){ return Math.min(GUILD_MAX,5+2*gUpg('klub')); }
+function upgMaxed(id,l){ return id==='klub'&&5+2*l>=GUILD_MAX; }
 // no level cap: every level costs more forint, and from level 10 on pogácsa too
 function upgCost(l){ return Math.round(250*Math.pow(l+1,2)/10)*10; }
 function upgPog(l){ return l>=10?l-9:0; }
@@ -5312,7 +5314,8 @@ function renderGuildUpg(g=state.guild,ro=false,off=false){
     <p class="note" style="margin:6px 0 0">Forintot és pogácsát is befizethet bárki a céhből. A fejlesztések a kasszából fizetődnek, a 10. szinttől pogácsa is kell hozzájuk. A fejlesztések a céh minden tagjának szólnak.</p>${contribList(g)}</section><section class="card">`;
   for(const u of GUILD_UPG){
     const l=g.upg[u.id]||0, c=upgCost(l), pg=upgPog(l), price=`${fmt(c)} Ft${pg?` + ${pg} ${pogIc()}`:''}`, tens=l%10;
-    html+=`<div class="upg"><div class="stat-ic">${ic(u.icon)}</div><div><div class="item-name">${u.name} <span class="mono muted" style="font-weight:500">${l}. szint</span></div><div class="pips small">${Array.from({length:10},(_,i)=>`<i class="${i<tens||(l>0&&tens===0)?'done':''}"></i>`).join('')}</div><div class="note">${u.desc}</div><div class="eff"><span class="vals"><b>${u.fx(l)}</b><span class="eff-next">→ ${u.fx(l+1)}</span></span></div></div>${off?((GI.req||[]).some(r=>r.arg===u.id)?`<button class="btn small upg-btn" disabled>${ic('clock')}Elküldve</button>`:`<button class="btn small primary upg-btn" data-act="gupgreq" data-id="${u.id}" ${g.treasury<c||(g.pog||0)<pg?'disabled':''}>${price}</button>`):ro?`<span class="chip">${price}</span>`:`<button class="btn small primary upg-btn" data-act="gupg" data-id="${u.id}" ${g.treasury<c||(g.pog||0)<pg?'disabled':''}>${price}</button>`}</div>`;
+    const mx=upgMaxed(u.id,l);
+    html+=`<div class="upg"><div class="stat-ic">${ic(u.icon)}</div><div><div class="item-name">${u.name} <span class="mono muted" style="font-weight:500">${l}. szint</span></div><div class="pips small">${Array.from({length:10},(_,i)=>`<i class="${i<tens||(l>0&&tens===0)?'done':''}"></i>`).join('')}</div><div class="note">${u.desc}</div><div class="eff"><span class="vals"><b>${u.fx(l)}</b>${mx?'':`<span class="eff-next">→ ${u.fx(l+1)}</span>`}</span></div></div>${mx?`<span class="chip">MAX</span>`:off?((GI.req||[]).some(r=>r.arg===u.id)?`<button class="btn small upg-btn" disabled>${ic('clock')}Elküldve</button>`:`<button class="btn small primary upg-btn" data-act="gupgreq" data-id="${u.id}" ${g.treasury<c||(g.pog||0)<pg?'disabled':''}>${price}</button>`):ro?`<span class="chip">${price}</span>`:`<button class="btn small primary upg-btn" data-act="gupg" data-id="${u.id}" ${g.treasury<c||(g.pog||0)<pg?'disabled':''}>${price}</button>`}</div>`;
   }
   return html+`</section>${off?'<p class="note">Tisztként fejleszthetsz a kasszából. A fejlesztés azonnal érvényes, nem kell megvárni a vezetőt.</p>':ro?'<p class="note">Fejleszteni a vezető és a tisztek tudnak. Te a kasszába fizetéssel segíthetsz, a fejlesztések neked is szólnak.</p>':''}`;
 }
@@ -6240,7 +6243,7 @@ document.addEventListener('click',e=>{
       else if(state.guild){ if(cur==='pog') state.pog-=v; else { state.gold-=v; track('donate',v); } giveLocal(state.guild,state.name,v,cur); save(); render(); sfx('coins'); toast(cur==='pog'?`+${v} pogácsa a céh kasszájába.`:`+${fmt(v)} Ft a céh kasszájába.`); }
     } return;
     case 'gdonatem': donateToGuild(+el.dataset.a,el.dataset.cur||'ft'); break;
-    case 'gupg': { const g=state.guild, u=GUILD_UPG.find(x=>x.id===id), l=g.upg[id]||0, c=upgCost(l), pg=upgPog(l); if(!u||g.treasury<c) return; if((g.pog||0)<pg){ toast(`Ehhez ${pg} pogácsa kell a céh kasszájában.`); return; }
+    case 'gupg': { const g=state.guild, u=GUILD_UPG.find(x=>x.id===id), l=g.upg[id]||0, c=upgCost(l), pg=upgPog(l); if(!u||g.treasury<c||upgMaxed(id,l)) return; if((g.pog||0)<pg){ toast(`Ehhez ${pg} pogácsa kell a céh kasszájában.`); return; }
       g.treasury-=c; g.pog=(g.pog||0)-pg; g.upg[id]=l+1; save(); render(); toast(`${u.name}: ${l+1}. szint (${u.fx(l+1)}).`); } break;
     case 'myexport': exportMyData(); return;
     case 'feedback': openFeedback(); return;
@@ -6614,7 +6617,7 @@ async function takeGuild(t,L){ const g=JSON.parse(JSON.stringify(L.guild)); dele
   const up=await SB.from('guild_transfers').update({status:'done',done_at:new Date().toISOString()}).eq('id',t.id).eq('status','pending').select('id'); if(up.error||!up.data||!up.data.length) return false;
   state.guild=g; if(L.guildLadder) state.guildLadder=JSON.parse(JSON.stringify(L.guildLadder)); state.memberOf=null; delete state.guildMoved; guildTab='tagok'; save(); flushCloud();
   setTimeout(()=>toast(`Te lettél a(z) ${g.name} vezetője!`),0); return true; }
-async function requestUpg(id){ const mg=memberGuild(); if(!mg||!isOfficer()) return; const u=GUILD_UPG.find(x=>x.id===id), g=mg.g, l=g.upg[id]||0, c=upgCost(l), pg=upgPog(l); if(!u) return;
+async function requestUpg(id){ const mg=memberGuild(); if(!mg||!isOfficer()) return; const u=GUILD_UPG.find(x=>x.id===id), g=mg.g, l=g.upg[id]||0, c=upgCost(l), pg=upgPog(l); if(!u||upgMaxed(id,l)) return;
   if(g.treasury<c||(g.pog||0)<pg) return toast('Nincs rá elég a kasszában.'); if((GI.req||[]).some(r=>r.arg===id)) return;
   // v2: the server does it right away (no waiting for the leader); the old request path is only a fallback until the SQL is installed
   if(!GI.upgBusy){ GI.upgBusy=true; const rr=await SB.rpc('ej_guild_upgrade',{leader:state.memberOf.leaderCid,upg:id,by_char:state.cid}); GI.upgBusy=false;
@@ -6668,7 +6671,7 @@ async function loadInvites(force){
       if(!rq.error) for(const r of (rq.data||[]).filter(r=>r.leader_char===state.cid)){ const del=await SB.from('guild_requests').delete().eq('id',r.id); if(del.error) continue;
         if(r.kind==='emb'&&gOfficers(g).includes(r.from_char)&&String(r.arg||'').includes(':')){ g.embProps=(g.embProps||[]).filter(x=>x.from!==r.from_char).concat([{from:r.from_char,name:r.from_name,e:r.arg,at:now()}]).slice(-5); changed=true; toast(HT(`${r.from_name} (tiszt) új címert javasolt. Nézd meg a céh oldalán!`,`${r.from_name} (officer) suggested a new crest. Check the guild page!`)); }
         if(r.kind==='upg'&&gOfficers(g).includes(r.from_char)){ const u=GUILD_UPG.find(x=>x.id===r.arg), l=g.upg[r.arg]||0, c=upgCost(l), pg=upgPog(l);
-          if(u&&g.treasury>=c&&(g.pog||0)>=pg){ g.treasury-=c; g.pog=(g.pog||0)-pg; g.upg[r.arg]=l+1; changed=true; toast(`${r.from_name} (tiszt) fejlesztette: ${u.name}, ${l+1}. szint.`); }
+          if(u&&!upgMaxed(r.arg,l)&&g.treasury>=c&&(g.pog||0)>=pg){ g.treasury-=c; g.pog=(g.pog||0)-pg; g.upg[r.arg]=l+1; changed=true; toast(`${r.from_name} (tiszt) fejlesztette: ${u.name}, ${l+1}. szint.`); }
           else if(u) toast(`${r.from_name} fejlesztést kért (${u.name}), de nem volt rá elég a kasszában.`); } } }
     // officers' upgrades that the server already did: catch up locally so this (leader's) game doesn't show old levels
     if(g){ const lg=await SB.from('guild_upg_log').select('*').eq('leader_char',state.cid).gte('created_at',new Date(now()-3*864e5).toISOString());
