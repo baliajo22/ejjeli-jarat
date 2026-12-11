@@ -9,7 +9,7 @@
 -- 1) a vezető mentésében a valódi tagok listáját a szerver igazítja a meghívókhoz
 create or replace function public.ej_guild_sync() returns trigger
 language plpgsql security definer set search_path = public as $$
-declare g jsonb; keep jsonb := '[]'::jsonb; m jsonb; r record; cap int; offs jsonb;
+declare g jsonb; keep jsonb := '[]'::jsonb; m jsonb; r record; cap int; offs jsonb; idx int;
 begin
   g := new.data->'guild';
   if g is null or jsonb_typeof(g->'members') is distinct from 'array' then return new; end if;
@@ -27,6 +27,12 @@ begin
   cap := least(40, 5 + 2 * coalesce(nullif(g->'upg'->>'klub','')::int, 0));   -- legfeljebb 40 fős céh
   for r in select i.to_char, c.name, c.cls, c.level from public.guild_invites i join public.characters c on c.id = i.to_char
            where i.from_char = new.id and i.status in ('accepted','joined') and i.to_char <> new.id order by i.created_at loop
+    if not exists (select 1 from jsonb_array_elements(keep) e where e->>'cid' = r.to_char) and jsonb_array_length(keep) + 1 >= cap then
+      -- tele a céh: a legutóbb érkezett gépi tag átadja a helyét az újonnan belépő valódi játékosnak
+      idx := (select (t.ord - 1)::int from jsonb_array_elements(keep) with ordinality t(v, ord)
+              where coalesce(t.v->>'real','false') <> 'true' order by t.ord desc limit 1);
+      if idx is not null then keep := keep - idx; end if;
+    end if;
     if not exists (select 1 from jsonb_array_elements(keep) e where e->>'cid' = r.to_char) and jsonb_array_length(keep) + 1 < cap then
       keep := keep || jsonb_build_array(jsonb_build_object('id', 'gm' || substr(md5(r.to_char), 1, 10), 'real', true, 'cid', r.to_char,
         'name', r.name, 'cls', r.cls, 'lvl', r.level, 'since', (extract(epoch from now()) * 1000)::bigint));

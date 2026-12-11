@@ -1070,6 +1070,7 @@ details.install-card ol{margin:10px 0 0;padding-left:20px;display:flex;flex-dire
 .tab .chat-b{position:absolute;top:4px;right:calc(50% - 22px);width:17px;height:17px;filter:drop-shadow(0 0 5px rgba(255,90,90,.75)) drop-shadow(0 1px 1px rgba(0,0,0,.6));animation:chatPop .5s cubic-bezier(.2,1.6,.4,1) both}
 .tab .chat-b svg{width:100%;height:100%;display:block}.tab .chat-b path{fill:var(--bad);stroke:#fff;stroke-width:1.4;stroke-linejoin:round}.tab .chat-b circle{fill:#fff}
 @keyframes chatPop{from{transform:scale(.2) rotate(-12deg);opacity:0}to{transform:none;opacity:1}}
+.lobby{margin:4px 0 8px;padding-bottom:6px;border-bottom:1px solid var(--line,rgba(255,255,255,.1))}.lobby .lrow{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0}.lobby .lt{display:flex;flex-direction:column;gap:2px;min-width:0}.lobby .lst{flex:none;white-space:nowrap}.lobby .lst.warn{color:#ffb15c}
 .tab .dot{position:absolute;top:8px;right:calc(50% - 18px);width:8px;height:8px;background:var(--bad);border-radius:50%}
 
 /* create */
@@ -2902,6 +2903,8 @@ function goldMult(){ return 1+(typeof evGold==='function'?evGold():0)+.02*gUpg('
 function xpMult(){ return 1+.02*gUpg('edzo')+.01*raidKills()+((state&&skillFx(state).xp)||0); }
 const GUILD_MAX=40;
 function guildCap(){ return Math.min(GUILD_MAX,5+2*gUpg('klub')); }
+// a gépi (nem valódi) tag helyet ad egy valódi játékosnak: csak akkor nincs hely, ha a céh tele van és minden tag valódi
+function noRealRoom(g){ return g.members.length+1>=guildCap()&&!g.members.some(m=>!m.real); }
 function upgMaxed(id,l){ return id==='klub'&&5+2*l>=GUILD_MAX; }
 // no level cap: every level costs more forint, and from level 10 on pogácsa too
 function upgCost(l){ return Math.round(250*Math.pow(l+1,2)/10)*10; }
@@ -2912,7 +2915,7 @@ function botLvl(m,base){ if(m.lvl==null||m.real){ const v=Math.max(1,(base||stat
 function realData(cid){ if(!cid) return null; return listChars().find(c=>c.cid===cid)||null; }
 function memberFighter(m){ if(m.real){ const d=realData(m.cid); if(d&&d.stats){ const f=heroFighter(d); f.name=d.name; return f; } } const f=genFighter(m.name,memberLevel(m),.95,m.cls); f.art=artOf(m.cls,sexLook(m),m.name); return f; }
 function realCandidates(){ const g=state.guild; return otherHeroes().filter(h=>!g.members.some(m=>m.cid===h.cid)&&!h.guild&&!h.memberOf).map(h=>({cid:h.cid,name:h.name,cls:h.cls,level:h.level,status:''})); }
-function inviteReal(cid){ const h=realData(cid), g=state.guild; if(!h||!g||g.members.length+1>=guildCap()) return;
+function inviteReal(cid){ const h=realData(cid), g=state.guild; if(!h||!g||noRealRoom(g)) return;
   g.members.push({id:uid(),real:true,cid,name:h.name,cls:h.cls,lvl:h.level,since:now()}); h.memberOf={leaderCid:state.cid,name:g.name,emblem:g.emblem,leader:state.name}; writeOther(h); save(); render(); toast(`${h.name} belépett a céhbe.`); }
 function onKickReal(m){ const h=realData(m.cid); if(h&&h.memberOf&&h.memberOf.leaderCid===state.cid){ delete h.memberOf; writeOther(h); } }
 function leaveGuild(){ const L=realData(state.memberOf.leaderCid); if(L&&L.guild){ L.guild.members=L.guild.members.filter(m=>m.cid!==state.cid); writeOther(L); } state.memberOf=null; save(); render(); toast('Kiléptél a céhből.'); }
@@ -2969,7 +2972,7 @@ function renderMemberGuild(){
   const row=(n,cls,l,role,me,cid,bid)=>`<div class="opp ${cid?'pl-row':''}"${pIns(cid)}>${portrait(artOf(cls,cid&&sexLook(realData(cid)||{}),n),frc(cid))}<div><div class="item-name">${esc(n)} <span class="role-tag ${gRoleCls(role)}">${role}</span>${me?' <em class="me-tag">te</em>':''}</div><div class="item-stats"><span>${l}. szint · ${CLASSES[cls]?CLASSES[cls].name:''}</span>${cid?seenTag(cid):''}</div></div>${off&&cid&&!me&&role==='Játékos'?`<button class="btn small danger-btn" data-act="offkick" data-c="${esc(cid)}" data-n="${esc(n)}">Kirúgás</button>`:off&&!cid&&bid?`<button class="btn small danger-btn" data-act="offkick" data-b="${esc(bid)}" data-n="${esc(n)}">Kirúgás</button>`:''}</div>`;
   html+=gwStatusCards(true);
   return html+`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1} fő</span></div>${seenSummary([state.memberOf.leaderCid,...g.members.filter(m=>m.real).map(m=>m.cid)])}${byLvl([[leader.level,row(leader.name,leader.cls,leader.level,'Vezető',false,state.memberOf.leaderCid)],...g.members.map(m=>{ if(m.real&&m.cid===state.cid) return [state.level,row(state.name,state.cls,state.level,gRole(g,state.cid),true,state.cid)]; const l=m.real?memberLevel(m):guildBotLvl(leader); return [l,row(m.name,m.cls,l,m.real?gRole(g,m.cid):'Tag',false,m.real?m.cid:null,m.real?null:m.id)]; })])}</section>
-   ${off?realInviteCard(g.members.length+1>=guildCap())+'<p class="note">Tisztként hadat üzenhetsz, fejleszthetsz a kasszából, új tagokat hívhatsz meg, és kirúghatod a játékosokat és a gépi tagokat is (tiszteket csak a vezető).</p>':''}
+   ${off?realInviteCard(noRealRoom(g))+'<p class="note">Tisztként hadat üzenhetsz, fejleszthetsz a kasszából, új tagokat hívhatsz meg, és kirúghatod a játékosokat és a gépi tagokat is (tiszteket csak a vezető).</p>':''}
    <section class="card row between"><span class="note">Ha kilépsz, alapíthatsz saját céhet, vagy más meghívását is elfogadhatod.</span><button class="btn small" data-act="gleave">Kilépés</button></section>`;
 }
 function guildLevel(){ return 1+Object.values(state.guild.upg).reduce((a,b)=>a+b,0); }
@@ -5262,10 +5265,17 @@ function memberRow(m,lvl,me){ const cid=me?state.cid:m.real?m.cid:null, role=me?
 function realInviteCard(full){
   const C=realCandidates();
   let h=`<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Valódi játékosok</span><span class="note">Ők maguk döntenek</span></div>`;
+  h+=inviteLobby();
   if(!C.length) h+=`<p class="muted" style="margin:6px 0 0">${REAL_INV_EMPTY}</p>`;
   for(const c of C) h+=`<div class="opp">${portrait(artOf(c.cls,sexLook(c),c.name)).replace('<div','<div data-act="inspect" data-id="'+(c.key||'c-'+c.cid)+'"')}<div><div class="item-name">${esc(c.name)}</div><div class="item-stats"><span>${c.level}. szint · ${CLASSES[c.cls]?CLASSES[c.cls].name:''}</span></div></div>${c.status==='pending'?`<button class="btn small" disabled>Meghívva</button>`:`<button class="btn small primary" data-act="ginvreal" data-id="${c.cid}" ${full?'disabled':''}>Meghív</button>`}</div>`;
   return h+`</section>`;
 }
+// meghívások állapota: függőben, vagy elfogadta, de nincs hely számára
+function inviteLobby(){ const A=gActing(), g=A?A.g:state.guild; if(!g) return ''; const lc=A?A.leaderCid:state.cid, seen=new Set();
+  const rows=(GI.sent||[]).concat(GI.offSent||[]).filter(r=>r.from_char===lc&&(r.status==='pending'||r.status==='accepted')&&!g.members.some(m=>m.cid===r.to_char)&&!seen.has(r.to_char)&&seen.add(r.to_char));
+  if(!rows.length) return '';
+  const full=noRealRoom(g);
+  return `<div class="lobby"><div class="note" style="margin:6px 0 4px"><b>Meghívások</b></div>${rows.map(r=>`<div class="lrow"><div class="lt"><b>${esc(r.to_name||'Játékos')}</b><span class="note">${r.status==='pending'?'Még nem válaszolt':(full?'Elfogadta, de a céh tele van valódi tagokkal. Rúgj ki valakit, vagy bővítsd a céhet.':'Elfogadta, hamarosan belép')}</span></div><span class="chip lst ${r.status==='accepted'&&full?'warn':''}">${r.status==='pending'?'Függőben':(full?'Nincs hely':'Elfogadta')}</span></div>`).join('')}</div>`; }
 const REAL_INV_EMPTY='Most nincs meghívható játékos. Csak legalább 10. szintű, céh nélküli játékosokat hívhatsz meg.';
 // tagok szint szerint: a magasabb elöl
 // ---- when was a guild member last here (green < 1 h, yellow < 24 h, orange < 3 days, red longer) ----
@@ -5286,7 +5296,7 @@ const byLvl=rows=>rows.sort((a,b)=>b[0]-a[0]).map(r=>r[1]).join('');
 function renderGuildMembers(){
   const g=state.guild, full=g.members.length+1>=guildCap();
   let html=`${g.handoff?`<section class="card row between"><span class="note">${ic('clock')} <b>${esc(g.handoff.name)}</b> a következő belépésekor átveszi a céh vezetését.</span><button class="btn small" data-act="gleadx">Visszavonom</button></section>`:''}<section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Tagok</span><span class="note mono">${g.members.length+1}/${guildCap()}</span></div>${seenSummary(g.members.filter(m=>m.real).map(m=>m.cid))}${byLvl([[state.level,memberRow({name:state.name,cls:state.cls},state.level,true)],...g.members.map(m=>{ const l=m.real?memberLevel(m):guildBotLvl(state); return [l,memberRow(m,l,false)]; })])}</section>
-  ${realInviteCard(full)}
+  ${realInviteCard(noRealRoom(g))}
   <section class="card"><div class="row between" style="margin-bottom:4px"><span class="label">${ic('user')}Meghívható hősök</span><button class="btn small" data-act="gcand">${ic('refresh')}Új jelöltek</button></div>${full?`<p class="note">Megtelt a céh. A Klubhelyiség fejlesztésével bővítheted.</p>`:''}`;
   for(const c of g.candidates) html+=`<div class="opp">${portrait(artOf(c.cls,sexLook(c),c.name))}<div><div class="item-name">${esc(c.name)}</div><div class="item-stats"><span>${memberLevel(c)}. szint · ${CLASSES[c.cls].name}</span></div></div><button class="btn small primary" data-act="ginvite" data-id="${c.id}" ${full?'disabled':''}>Meghív</button></div>`;
   if(!g.candidates.length) html+=`<p class="muted">Nincs több jelölt. Kérj újakat.</p>`;
@@ -6537,7 +6547,7 @@ function realCandidates(){ stalePlayers(); if(!GI.at||now()-GI.at>15000) setTime
   return (ONLINE.all||[]).filter(p=>p.id!==state.cid&&p.id!==lc&&p.level>=GUILD_UNLOCK&&!g.members.some(m=>m.cid===p.id)&&!p.data.guild&&!p.data.memberOf)
     .map(p=>({cid:p.id,key:p.user_id===ONLINE.user.id?'c-'+p.id:'p-'+p.id,name:p.name,cls:p.cls,level:p.level,status:sent.some(r=>r.from_char===lc&&r.to_char===p.id&&r.status==='pending')?'pending':''})); }
 function giErr(error){ console.warn(error); toast(/relation|does not exist|schema cache|guild_invites/i.test(error.message||'')?'A céhmeghívókhoz frissíteni kell az adatbázist (guild_invites tábla).':'Nem sikerült, próbáld újra.'); }
-async function inviteReal(cid){ const p=(ONLINE.all||[]).find(x=>x.id===cid), A=gActing(), g=A&&A.g; if(!p||!g||g.members.length+1>=guildCap()) return;
+async function inviteReal(cid){ const p=(ONLINE.all||[]).find(x=>x.id===cid), A=gActing(), g=A&&A.g; if(!p||!g||noRealRoom(g)) return;
   const lu=A.lead?ONLINE.user.id:await userOf(A.leaderCid); if(!lu) return toast('A vezető most nem érhető el.');
   await flushCloud();
   await SB.from('guild_invites').delete().eq('from_char',A.leaderCid).eq('to_char',cid);
@@ -6686,6 +6696,7 @@ async function loadInvites(force){
       giveLocal(g,d.from_name,d.amount,d.currency||'ft'); changed=true; GDON.rows=(GDON.rows||[]).filter(x=>x.id!==d.id); toast((d.currency||'ft')==='pog'?`${d.from_name} befizetett ${d.amount} pogácsát a kasszába.`:`${d.from_name} befizetett ${fmt(d.amount)} Ft-ot a kasszába.`); }
     if(g) for(const r of GI.sent.filter(r=>r.from_char===state.cid)){
       const has=g.members.some(m=>m.cid===r.to_char);
+      if(r.status==='accepted'&&!has&&g.members.length+1>=guildCap()){ let bi=-1; g.members.forEach((m,i)=>{ if(!m.real) bi=i; }); if(bi>=0){ const bn=g.members[bi].name; g.members.splice(bi,1); toast(HT(`${bn} (gépi tag) átadja a helyét az újonnan érkezőnek.`,`${bn} (bot) gives up the spot to the new player.`)); } }
       if(r.status==='accepted'&&!has&&g.members.length+1<guildCap()){ const p=(ONLINE.all||[]).find(x=>x.id===r.to_char);
         g.members.push({id:uid(),real:true,cid:r.to_char,name:p?p.name:r.to_name,cls:p?p.cls:'kidobo',lvl:p?p.level:1,since:now()}); changed=true; toast(`${r.to_name} belépett a céhbe!`);
         await SB.from('guild_invites').update({status:'joined'}).eq('id',r.id); r.status='joined'; }
