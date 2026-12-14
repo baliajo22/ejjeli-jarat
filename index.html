@@ -7376,12 +7376,16 @@ const mapMsg=r=>({fromUser:r.from_user,id:r.id,at:Date.parse(r.created_at),kind:
 const RP={list:[],at:0};
 const rpF=f=>({name:f.name,cls:f.cls,level:f.level,hp:f.hp,maxHp:f.maxHp||f.hp,sex:f.sex||sexLook(f)||'m',frame:f.frame||''});
 async function saveReplay(def,a,b,res){ try{ if(!SB||!ONLINE.user||!res||!res.log) return; const log=res.log.slice(0,320);
-  await SB.from('arena_replay').insert({attacker_id:state.cid,defender_id:def,data:{a:rpF(a),b:rpF(b),log,win:!!res.win}}); }catch(e){} }
+  const dd=realData(def), A=rpF(a), B=rpF(b); A.sex=sexLook(state)||A.sex; if(dd&&dd.cls) B.sex=sexLook(dd)||B.sex;   // a skin is kerüljön a mentésbe
+  await SB.from('arena_replay').insert({attacker_id:state.cid,defender_id:def,data:{a:A,b:B,log,win:!!res.win}}); }catch(e){} }
 async function loadReplays(){ try{ if(!SB||!state) return; const {data,error}=await SB.from('arena_replay').select('id,attacker_id,created_at,data').eq('defender_id',state.cid).order('created_at',{ascending:false}).limit(12); if(error) return;
   RP.list=(data||[]).map(r=>({id:r.id,aid:r.attacker_id,at:Date.parse(r.created_at),d:r.data})); RP.at=now(); if($('.mail-card')&&MAIL.tab==='posta') openMail(); }catch(e){} }
 function replayFor(l){ if(!l||!l.aid) return null; let best=null; for(const r of RP.list){ if(r.aid!==l.aid) continue; const dt=Math.abs(r.at-l.at); if(dt<180000&&(!best||dt<best.dt)) best={r,dt}; } return best&&best.r; }
-function playReplay(id){ const r=RP.list.find(x=>String(x.id)===String(id)); if(!r) return; const d=r.d, mk=f=>({...f,art:artOf(f.cls,f.sex,f.name)});
-  openBattle(mk(d.a),mk(d.b),{log:d.log,win:d.win,replay:true},`<span class="note">${HT('Visszajátszás','Replay')} · ${tAgo(r.at)}</span>`); }
+// visszajátszásnál a kinézet (skin is) a hősök mostani adataiból jön, ha elérhető
+async function playReplay(id){ const r=RP.list.find(x=>String(x.id)===String(id)); if(!r) return; const d=r.d;
+  if(r.aid&&!realData(r.aid)&&typeof gwPrefetch==='function'&&SB&&ONLINE.user){ if(playReplay.busy) return; playReplay.busy=true; try{ await Promise.race([gwPrefetch([r.aid]),new Promise(z=>setTimeout(z,2500))]); }catch(e){} finally{ playReplay.busy=false; } }
+  const ad=r.aid&&realData(r.aid), look=(f,x)=>x&&x.cls?sexLook(x)||f.sex:f.sex, mk=(f,x)=>({...f,art:artOf(f.cls,look(f,x),f.name)});
+  openBattle(mk(d.a,ad),mk(d.b,state),{log:d.log,win:d.win,replay:true},`<span class="note">${HT('Visszajátszás','Replay')} · ${tAgo(r.at)}</span>`); }
 function mbSync(){ if(state&&MB.cid!==state.cid){ const first=MB.cid===undefined; MB.cid=state.cid; MB.items=[]; MB.sent=[]; MB.at=0; MB.seenIds=null; if(!first){ ONLINE.logs=[]; setTimeout(()=>loadOnlineLogs(false),0); } } }   // hősváltáskor ne maradjon bent a másik hős postája
 function updateMailBadge(){ const b=$('.mail-btn'); if(b) b.outerHTML=mailBtn(); }
 async function loadBlocks(){ if(loadBlocks.u===ONLINE.user.id) return; loadBlocks.u=ONLINE.user.id;
