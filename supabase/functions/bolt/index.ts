@@ -7,15 +7,19 @@
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
 
 // a csomagok árát csak itt lehet megadni (a játék nem küldhet saját árat)
-export const BF_END = Date.parse("2026-11-29T23:00:00Z");
-// Black Friday árak 2026.11.29 éjfélig (budapesti idő)
-export const BF_HUF: Record<string, number> = { p10: 950, p30: 1890, p80: 4290, p200: 9090 };
+// akciók (budapesti idő): Black Friday 2026.11.29 éjfélig, karácsonyi akció 2026.12.15 0:00 – 2027.01.06 éjfél
+export const SALES = [
+  { from: 0, to: Date.parse("2026-11-29T23:00:00Z"), huf: { p10: 950, p30: 1890, p80: 4290, p200: 9090 } },
+  { from: Date.parse("2026-12-14T23:00:00Z"), to: Date.parse("2027-01-06T23:00:00Z"), huf: { p10: 950, p30: 1890, p80: 4290, p200: 9090, p500: 19990 } },
+];
+const saleHuf = (pack: string) => { const t = Date.now(); const S = SALES.find((x) => t >= x.from && t < x.to); return S ? S.huf[pack] : undefined; };
 export const PACKS = {
   start: { pog: 40, gold: 3000, huf: 1490, once: true },   // kezdőcsomag: fiókonként egyszer
   p10:  { pog: 10,  huf: 1190 },
   p30:  { pog: 30,  huf: 2490 },
   p80:  { pog: 80,  huf: 5990 },
   p200: { pog: 200, huf: 12990 },
+  p500: { pog: 500, huf: 31990 },   // óriáscsomag
 };
 const SITE = Deno.env.get("SITE_URL") || "https://nightlinebudapest.com/";
 const TAX_CODE = Deno.env.get("STRIPE_TAX_CODE") || "txcd_10000000";   // elektronikusan nyújtott szolgáltatás
@@ -87,7 +91,7 @@ async function checkout(req) {
     if (!allow.includes(String(user.email || "").toLowerCase())) return J({ error: "A pogácsabolt hamarosan nyílik." }, 403);
   }
   const pk0 = PACKS[b.pack];
-  const pk = pk0 && Date.now() < BF_END && BF_HUF[b.pack] ? { ...pk0, huf: BF_HUF[b.pack] } : pk0;
+  const pk = pk0 && saleHuf(b.pack) ? { ...pk0, huf: saleHuf(b.pack) } : pk0;
   if (!pk) return J({ error: "Nincs ilyen csomag." }, 400);
   if (pk.once) {
     const { count: had } = await admin().from("purchases").select("id", { count: "exact", head: true })
