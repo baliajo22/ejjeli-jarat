@@ -5118,8 +5118,8 @@ function kocsmaCols(){ if(view!=='kocsma'||typeof matchMedia!=='function'||!matc
     else if(e.matches('section.stack')||e.querySelector('[data-act=coffeepog]')) Rr.appendChild(e);
     else M.appendChild(e); }
   const veh=C.querySelector('.veh-card'); if(veh) L.appendChild(veh);
-  const bf=C.querySelector('.bf-card'); if(bf) L.appendChild(bf);
   const top=[...M.children].filter(e=>e.matches('.mg-group,figure.banner,.scene')); top.reverse().forEach(e=>M.prepend(e)); const wk=M.querySelector(':scope>.work-card'); if(wk){ const vh=L.querySelector('.veh-card'); if(vh) vh.after(wk); else L.appendChild(wk); }
+  const bf=C.querySelector('.bf-card'); if(bf){ const sc=M.querySelector(':scope>.scene'); if(sc) sc.after(bf); else M.prepend(bf); }   // akció: középen, Ica jelenete alatt
   m.innerHTML=''; head.forEach(h=>m.appendChild(h)); m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
 // gépen a céh oldala fix oszlopokban: bal = jelenet, közép = fülek + céh adatai (fejlesztésnél a kassza is), jobb = a fül tartalma
 function cehCols(){ if(view!=='ceh'||typeof matchMedia!=='function'||!matchMedia('(min-width:1200px)').matches) return;
