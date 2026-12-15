@@ -1805,6 +1805,48 @@ html[lang=en] .logo::after{content:"Budapest";display:block;margin-top:8px;font-
   .foe-c .derived{grid-template-columns:repeat(2,1fr)}
   .foe-act{display:grid;grid-template-columns:auto 1fr;gap:8px;margin-top:auto}.foe-act .btn{justify-content:center}
 }
+/* telefonon és tableten is a 3 kihívható hős egymás mellett, tömör, levegős kártyán */
+@media (max-width:1099px){
+  .foe-mob{display:none!important}
+  main.wrap>.foe-big{display:block;margin:0 0 14px}
+  .foe-bar{display:flex;flex-wrap:wrap;gap:2px 10px;align-items:baseline;margin:0 2px 8px}.foe-bar .note{font-size:12px}.foe-bar a{color:var(--sodium);text-decoration:none;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+  .foe-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;align-items:stretch}
+  .foe-c{position:relative;isolation:isolate;display:flex;flex-direction:column;gap:0;background:var(--concrete);border:1px solid var(--line);border-radius:12px;padding:10px 7px 8px;min-width:0}
+  .foe-head{display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;text-align:center;min-width:0}
+  .foe-head .port{width:72%;max-width:120px;height:auto;aspect-ratio:1;flex:none;margin:7% 0 4%}
+  .foe-id{min-width:0;width:100%;display:flex;flex-direction:column;align-items:center;gap:1px}
+  .foe-id .rank-tag{position:absolute;top:-1px;left:-1px;z-index:6;font:700 12px/1 var(--f-mono);color:#1a1206;background:var(--sodium);border-radius:11px 0 9px 0;padding:5px 7px}
+  .foe-nm{font:400 17px/1.05 Bangers,Impact,sans-serif;letter-spacing:.4px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .foe-id .note{font-size:11px;line-height:1.25;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .foe-pts{font-weight:700;font-size:12px;justify-content:center}.foe-rp{display:none}
+  .foe-c .ins-verdict{margin:9px 0 10px;font-size:11.5px;line-height:1.15;padding:6px 4px;gap:4px;text-align:center;border:1px solid currentColor;background:rgba(232,184,74,.1);color:var(--sodium);border-radius:9px}
+  .foe-c .ins-verdict.up{background:rgba(110,220,140,.12);color:var(--ok)}.foe-c .ins-verdict.down{background:rgba(240,90,90,.12);color:var(--bad)}
+  .foe-c .ins-verdict .ic{display:none}
+  .foe-c .derived,.foe-c .ins-stats{display:block;gap:0}
+  .foe-c .derived div,.foe-c .ins-stats>div{display:grid;grid-template-columns:16px 1fr;column-gap:4px;align-items:center;text-align:left;padding:5px 2px;border-radius:0;background:none;outline:none!important;border:0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12px}
+  .foe-c .derived div:last-child{border-bottom:0}
+  .foe-c .ins-stats{margin-top:8px;padding-top:6px;border-top:1px solid var(--line)}
+  .foe-c .ins-stats>div:last-child{border-bottom:0}
+  .foe-c .derived .ic,.foe-c .ins-stats .ic{width:15px;height:15px}
+  .foe-c .derived b,.foe-c .ins-stats b{font:700 13px/1.15 var(--f-mono);text-align:right;min-width:0}
+  .foe-c .derived span,.foe-c .ins-stats span{display:none}
+  .foe-c .derived small{grid-column:1/3;text-align:right;font-size:10.5px;margin:0;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .foe-c .ins-stats small{display:none}.foe-c .derived small{color:var(--muted)!important}
+  .foe-c .derived b,.foe-c .ins-stats b{color:#fff}
+  .foe-c .derived>div,.foe-c .ins-stats>div{position:relative;padding-right:13px}
+  .foe-c .st-up b::after,.foe-c .st-down b::after{position:absolute;right:0;top:7px;font-size:9px;line-height:1}
+  .foe-c .st-up b::after{content:'▲';color:var(--ok)}.foe-c .st-down b::after{content:'▼';color:var(--bad)}   /* a te szemszögedből: ▲ zöld = neked több van */
+  .foe-act{display:flex;flex-direction:column;gap:6px;margin-top:auto;padding-top:10px}
+  .foe-act .btn{justify-content:center;padding:9px 4px;font-size:13px;min-height:0;width:100%}
+  .foe-act .btn:not(.primary):not(.pog-btn){display:none}
+  .foe-act .pog-btn{font-size:12px;line-height:1.15}
+}
+@media (min-width:600px) and (max-width:1099px){
+  .foe-row{gap:14px}.foe-c{padding:14px 12px 10px}.foe-nm{font-size:22px}
+  .foe-head .port{max-width:128px;margin:9% 0 5%}
+  .foe-c .derived div,.foe-c .ins-stats>div{font-size:13px;padding:6px 4px}.foe-c .derived b,.foe-c .ins-stats b{font-size:14px}
+  .foe-c .ins-verdict{font-size:12.5px}
+}
 html.safari main.wrap{position:relative}html.safari main.wrap.sabs{column-count:auto!important;display:block!important}
 @media (min-width:1100px){ main.wrap:has(>:only-child){column-count:1;max-width:620px;margin-inline:auto} }
 @media (min-width:1100px){ #rlist{max-height:calc(100vh - 300px);overflow-y:auto;overscroll-behavior:contain} }
@@ -7727,20 +7769,20 @@ async function guestUpload(){ const r=readRoster(); let n=0;
 function lvlEdge(me,f){ const b=Math.max(-PVP_LVL_CAP,Math.min(PVP_LVL_CAP,(me.level-f.level)*PVP_LVL)); return (1+b)/(1-b); }   // the level advantage in player fights
 function foeVerdict(me,f){ const r=(me.hp*fAvg(me))*lvlEdge(me,f)/(f.hp*fAvg(f)); return r>1.35?['Könnyű ellenfél','up']:r>1.05?['Neked áll a zászló','up']:r>.8?['Kiegyenlített','eq']:r>.55?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; }
 function arenaFoesBig(P,foes,left,myI){ const me=playerFighter();
-  const cmp=(a,b,fv)=>`<small class="${a>b*1.03?'down':a<b*.97?'up':'eq'}">te: ${fv?fv(b):b}</small>`;
+  const cmp=(a,b,fv)=>`<small class="${a>b*1.03?'down':a<b*.97?'up':'eq'}">te: ${fv?fv(b):b}</small>`, sc=(a,b)=>'st-'+(a>b*1.03?'down':a<b*.97?'up':'eq');
   const cards=foes.map(i=>{ const x=P[i], p0=ONLINE.players.find(q=>q.id===x.pduel); if(!p0||!p0.data) return ''; const f=heroFighter(p0.data), c=CLASSES[x.cls]||{}, v=foeVerdict(me,f);
     return `<div class="foe-c">
       <div class="foe-head" role="button" tabindex="0" data-act="inspect" data-id="${x.key}">${portrait(artOf(x.cls,x.sex,x.name),frc(x.key,'foe-port'))}
         <div class="foe-id"><span class="rank-tag">#${x.rank||i+1}</span><div class="foe-nm">${esc(x.name)}${typeof founderBadge==='function'?founderBadge(x,true):''}</div>
-        <div class="note">${x.level}. szint · ${c.name||''}${pGuildName(x)?` · <span translate="no">${esc(pGuildName(x))}</span>`:''}</div><div class="with-ic foe-pts">${ic('trophy','ic-fame')}${fmt(x.score)} rangpont</div></div></div>
+        <div class="note">${x.level}. szint · ${c.name||''}${pGuildName(x)?` · <span translate="no">${esc(pGuildName(x))}</span>`:''}</div><div class="with-ic foe-pts">${ic('trophy','ic-fame')}${fmt(x.score)}<span class="foe-rp"> rangpont</span></div></div></div>
       <div class="ins-verdict ${v[1]}">${ic('fight')}${v[0]}</div>
       <div class="derived ins-der">
-        <div>${ic('con','ic-hp')}<b>${fmt(f.hp)}</b><span>Életerő</span>${cmp(f.hp,me.hp,fmt)}</div>
-        <div>${ic('sword','ic-crit')}<b>${fDmg(f)}</b><span>Sebzés</span><small class="${fAvg(f)>fAvg(me)*1.03?'down':fAvg(f)<fAvg(me)*.97?'up':'eq'}">te: ${fDmg(me)}</small></div>
-        <div>${ic('shield','ic-armor')}<b>${Math.round(armorRed(f)*100)}%</b><span>Páncél</span>${cmp(armorRed(f),armorRed(me),v=>Math.round(v*100)+'%')}</div>
-        <div>${ic('target','ic-crit')}<b>${Math.round(critChance(f)*100)}%</b><span>Krit</span>${cmp(critChance(f),critChance(me),v=>Math.round(v*100)+'%')}</div>
+        <div class="${sc(f.hp,me.hp)}">${ic('con','ic-hp')}<b>${fmt(f.hp)}</b><span>Életerő</span>${cmp(f.hp,me.hp,fmt)}</div>
+        <div class="${sc(fAvg(f),fAvg(me))}">${ic('sword','ic-crit')}<b>${fDmg(f)}</b><span>Sebzés</span><small class="${fAvg(f)>fAvg(me)*1.03?'down':fAvg(f)<fAvg(me)*.97?'up':'eq'}">te: ${fDmg(me)}</small></div>
+        <div class="${sc(armorRed(f),armorRed(me))}">${ic('shield','ic-armor')}<b>${Math.round(armorRed(f)*100)}%</b><span>Páncél</span>${cmp(armorRed(f),armorRed(me),v=>Math.round(v*100)+'%')}</div>
+        <div class="${sc(critChance(f),critChance(me))}">${ic('target','ic-crit')}<b>${Math.round(critChance(f)*100)}%</b><span>Krit</span>${cmp(critChance(f),critChance(me),v=>Math.round(v*100)+'%')}</div>
       </div>
-      <div class="ins-stats">${STATS.map(([k,n])=>`<div class="${c.main===k?'main':''}">${ic(k,'ic-'+k)}<span>${n}</span><b>${f.stats[k]}</b><small class="muted">te: ${me.stats[k]}</small></div>`).join('')}</div>
+      <div class="ins-stats">${STATS.map(([k,n])=>`<div class="${c.main===k?'main':''} st-${f.stats[k]>me.stats[k]*1.03?'down':f.stats[k]<me.stats[k]*.97?'up':'eq'}">${ic(k,'ic-'+k)}<span>${n}</span><b>${f.stats[k]}</b><small class="muted">te: ${me.stats[k]}</small></div>`).join('')}</div>
       <div class="foe-act"><button class="btn" data-act="inspect" data-id="${x.key}">${ic('search')}Felszerelés</button>${left?`<button class="btn pog-btn" data-act="pduel" data-pog="1" data-id="${x.pduel}" ${(state.pog||0)<1?'disabled':''}>${pogIc()}1 · Kihív most</button>`:`<button class="btn primary" data-act="pduel" data-id="${x.pduel}">${ic('fight')}Kihív</button>`}</div>
     </div>`; }).join('');
   return `<section class="foe-big"><div class="row between foe-bar"><span class="label">${ic('fight')}Kihívható ellenfelek</span><span class="note">${myI===0?'Te vagy az első! Védd meg a helyed.':'A közvetlenül előtted állók'} · <a href="#" data-act="view" data-v="rang">${ic('trophy')}Teljes ranglista</a></span></div>
