@@ -5680,26 +5680,34 @@ function rangGuildRows(){ const G=rankGuilds(), q=fold(RANG.q).trim();
   return hit.slice(0,q?40:100).map(({g,i})=>`<div class="lad-row rl-row ${g.mine?'me':''}" role="button" tabindex="0" data-act="viewguild" data-id="${g.lc}"><span class="lad-rank r${i<3?i+1:0}">${i+1}</span><div class="port lad-port g-mini">${svg(emblemSvg(g.emblem))}</div><span class="lad-name">${esc(g.name)}${g.mine?' <em>ti</em>':''}<small class="note">${g.size} fő · vezető: ${esc(g.leader)}</small></span><span class="lad-lvl mono">${fmt(g.honor)} <small>becsület</small></span></div>`).join(''); }
 const ACHL={rows:null,at:0,busy:false};
 async function loadAchLadder(){ if(ACHL.busy) return; ACHL.busy=true;
-  try{ if(typeof SB!=='undefined'&&SB&&ONLINE.user){ const {data,error}=await SB.from('characters').select('id,name,cls,level,data->achPts,data->frame,data->guild,data->memberOf,data->sex').order('data->achPts',{ascending:false,nullsFirst:false}).limit(100);
+  try{ if(typeof SB!=='undefined'&&SB&&ONLINE.user){ const {data,error}=await SB.from('characters').select('id,name,cls,level,data->achPts,data->frame,data->guild,data->memberOf,data->sex,data->look,data->skin,data->skins').order('data->achPts',{ascending:false,nullsFirst:false}).limit(100);
       if(!error) ACHL.rows=(data||[]).filter(r=>(+r.achPts||0)>0); }
     ACHL.at=now(); }catch(e){ console.warn(e); } ACHL.busy=false; if(view==='rang'&&RANG.tab==='ered') rangRefresh(); }
-function rangAchRows(){ if(!ACHL.at||now()-ACHL.at>60000) setTimeout(loadAchLadder,0);
-  let rows=ACHL.rows; if(!rows){ rows=(typeof ONLINE!=='undefined'&&ONLINE.all||[]).map(p=>({id:p.id,name:p.name,cls:p.cls,level:p.level,achPts:p.data&&p.data.achPts,guild:p.data&&p.data.guild,memberOf:p.data&&p.data.memberOf})).filter(r=>(+r.achPts||0)>0).sort((a,b)=>b.achPts-a.achPts); }
-  const me=state.cid, myPts=state.achPts||achPtsOf(state); if(!rows.some(r=>r.id===me)&&myPts>0) rows=rows.concat([{id:me,name:state.name,cls:state.cls,level:state.level,achPts:myPts,me:true}]).sort((a,b)=>b.achPts-a.achPts);
-  const q=fold(RANG.q||''); const list=rows.filter(r=>!q||fold(r.name).includes(q));
-  if(!list.length) return `<p class="note" style="padding:10px">Még senkinek nincs eredménypontja. Légy te az első!</p>`;
-  return list.map((r,i)=>{ const isMe=r.id===me||r.me, gn=(r.guild&&r.guild.name)||(r.memberOf&&r.memberOf.name)||'';
-    const key=isMe?'me':'p-'+r.id, rk=i+1;
-    return `<div class="lad-row rl-row ${isMe?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${key}"><span class="lad-rank r${rk<4?rk:0}">${rk}</span><span class="lad-pw">${portrait(artOf(r.cls,isMe?sexLook(state):(r.sex||'m'),r.name),frc(key,'lad-port'))}</span><span class="lad-name"><span class="lad-nm">${esc(r.name)}${isMe?' <em>te</em>':''}</span><small class="note">${r.level}. szint${gn?` · <span class="lad-guild" translate="no">${esc(gn)}</span>`:''}</small></span><span class="lad-lvl mono">${fmt(+r.achPts||0)} <small>pont</small></span></div>`; }).join(''); }
+// eredménypont-lista: a szerverről jövő top 100 + te, ha nem vagy benne
+function achRankRows(){ if(!ACHL.at||now()-ACHL.at>60000) setTimeout(loadAchLadder,0);
+  let rows=ACHL.rows; if(!rows){ rows=(typeof ONLINE!=='undefined'&&ONLINE.all||[]).map(p=>{ const d=p.data||{}; return {id:p.id,name:p.name,cls:p.cls,level:p.level,achPts:d.achPts,guild:d.guild,memberOf:d.memberOf,sex:d.sex,look:d.look,skin:d.skin,skins:d.skins,frame:d.frame}; }).filter(r=>(+r.achPts||0)>0).sort((a,b)=>b.achPts-a.achPts); }
+  const me=state.cid, myPts=state.achPts||achPtsOf(state), full=ACHL.rows&&ACHL.rows.length>=100;
+  if(!rows.some(r=>r.id===me)&&myPts>0) rows=rows.concat([{id:me,name:state.name,cls:state.cls,level:state.level,achPts:myPts,me:true,out:full}]).sort((a,b)=>b.achPts-a.achPts);
+  return rows; }
+function achMe(){ const rows=achRankRows(), i=rows.findIndex(r=>r.id===state.cid||r.me), n=(ACHL.rows||rows).length;
+  return i>=0?`<div class="rang-me"><span class="label">${ic('trophy')}A helyezésed</span><b class="mono">#${rows[i].out?'100+':i+1}</b><small>/ ${n}${n>=100?'+':''}</small></div>`
+    :`<div class="rang-me"><span class="label">${ic('trophy')}A helyezésed</span><span class="note">Még nincs eredménypontod.</span></div>`; }
+function rangAchRows(){ const rows=achRankRows(), me=state.cid;
+  const q=fold(RANG.q||''); const list=rows.map((r,i)=>({r,rk:i+1})).filter(({r})=>!q||fold(r.name).includes(q));
+  if(!rows.length) return `<p class="note" style="padding:10px">Még senkinek nincs eredménypontja. Légy te az első!</p>`;
+  if(!list.length) return `<p class="muted rang-none">Nincs „${esc(RANG.q)}” nevű játékos.</p>`;
+  return list.map(({r,rk})=>{ const isMe=r.id===me||r.me, gn=(r.guild&&r.guild.name)||(r.memberOf&&r.memberOf.name)||'';
+    const key=isMe?'me':'p-'+r.id, d=!isMe&&typeof realData==='function'?realData(r.id):null, look=isMe?sexLook(state):sexLook(r)||(d&&sexLook(d))||r.sex||'m';
+    return `<div class="lad-row rl-row ${isMe?'me':''}" role="button" tabindex="0" data-act="inspect" data-id="${key}"><span class="lad-rank r${rk<4?rk:0}">${r.out?'–':rk}</span><span class="lad-pw">${portrait(artOf(r.cls,look,r.name),frc(isMe?'me':r.frame?{frame:r.frame}:key,'lad-port'))}${petIc(key)}</span><span class="lad-name"><span class="lad-nm">${esc(r.name)}${isMe?' <em>te</em>':''}</span><small class="note">${r.level}. szint${gn?` · <span class="lad-guild" translate="no">${esc(gn)}</span>`:''}</small></span><span class="lad-lvl mono">${fmt(+r.achPts||0)} <small>pont</small></span></div>`; }).join(''); }
 function rangList(){ return RANG.tab==='ceh'?rangGuildRows():RANG.tab==='ered'?rangAchRows():rangPlayerRows(); }
 function rangCount(){ return RANG.tab==='ered'?`${(ACHL.rows||[]).length||''}${(ACHL.rows||[]).length?' játékos':''}`:RANG.tab==='ceh'?`${rankGuilds().length} céh`:`${(typeof ONLINE!=='undefined'&&ONLINE.total)||realPlayers().length} játékos`; }
-function rangRefresh(){ const l=$('#rlist'); if(l) l.innerHTML=rangList(); const x=$('#rclear'); if(x) x.hidden=!RANG.q; }
+function rangRefresh(){ const l=$('#rlist'); if(l) l.innerHTML=rangList(); const m=$('.rang-card .rang-me'); if(m&&RANG.tab==='ered') m.outerHTML=achMe(); const c=$('#rcount'); if(c) c.textContent=rangCount(); const x=$('#rclear'); if(x) x.hidden=!RANG.q; }
 function renderRang(){
   if(typeof syncLadder==='function') syncLadder();
   const P=realPlayers(), myP=P.findIndex(p=>p.me), G=rankGuilds(), myG=G.findIndex(g=>g.mine), gt=RANG.tab==='ceh';
   const seg=`<div class="seg seg3 rang-seg" role="tablist">${[['jatekos','Játékosok','players'],['ceh','Céhek','guilds'],['ered','Eredmények','trophy']].map(([k,l,i])=>`<button role="tab" data-act="rangtab" data-t="${k}" aria-selected="${RANG.tab===k}">${ic(i)}${l}</button>`).join('')}</div>`;
   const me=gt?(myG>=0?`<div class="rang-me"><span class="label">${ic('fame')}A céhetek helye</span><b class="mono">#${myG+1}</b><small>/ ${G.length}</small></div>`:`<div class="rang-me"><span class="label">${ic('fame')}A céhetek helye</span><span class="note">${state.memberOf?'A céhed még nem került fel a listára.':'Még nem vagy céhben.'}</span></div>`)
-    :(myP>=0?`<div class="rang-me"><span class="label">${ic('trophy')}A helyezésed</span><b class="mono">#${P[myP].rank||myP+1}</b><small>/ ${(typeof ONLINE!=='undefined'&&ONLINE.total)||P.length}</small></div>`:'');
+    :RANG.tab==='ered'?achMe():(myP>=0?`<div class="rang-me"><span class="label">${ic('trophy')}A helyezésed</span><b class="mono">#${P[myP].rank||myP+1}</b><small>/ ${(typeof ONLINE!=='undefined'&&ONLINE.total)||P.length}</small></div>`:'');
   return `<section class="scene"><span class="label">${ic('trophy')}Népliget · eredményjelző tábla</span><h2>A város legjobbjai</h2><p>${gt?'A játékosok céhei, becsület szerint. Koppints egy céhre, és megnézheted a tagjait.':RANG.tab==='ered'?'A legtöbb eredményponttal rendelkező hősök. Pontot az Eredmények fokozataiért kapsz (Karakter fül).':REAL_NOTE}</p></section>
     ${seg}
     <section class="card rang-card">${me}
