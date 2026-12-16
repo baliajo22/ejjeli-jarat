@@ -3293,7 +3293,8 @@ const GUILD_MAX=40;
 function guildCap(){ return Math.min(GUILD_MAX,5+2*gUpg('klub')); }
 // a gépi (nem valódi) tag helyet ad egy valódi játékosnak: csak akkor nincs hely, ha a céh tele van és minden tag valódi
 function noRealRoom(g){ return g.members.length+1>=guildCap()&&!g.members.some(m=>!m.real); }
-function upgMaxed(id,l){ return id==='klub'&&5+2*l>=GUILD_MAX; }
+const GUILD_UPG_MAX=80;   // a céhfejlesztések legmagasabb szintje (a szerver is ennyit enged)
+function upgMaxed(id,l){ return l>=GUILD_UPG_MAX||(id==='klub'&&5+2*l>=GUILD_MAX); }
 // no level cap: every level costs more forint, and from level 10 on pogácsa too
 function upgCost(l){ return Math.round(250*Math.pow(l+1,2)/10)*10; }
 function upgPog(l){ return l>=10?l-9:0; }
