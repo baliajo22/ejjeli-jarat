@@ -3716,6 +3716,8 @@ function seasonFresh(s){ const prev=state; newPlayer(s.name,s.cls); const f=stat
 function migrate(s){ if(s&&s.reset2) s=seasonFresh(s); if(s&&!s.sex) s.sex='m';
   if(!s) return s;
   if(!s.mats) s.mats={csavar:0,neon:0,kristaly:0,esszencia:0,szikra:0};
+  // az „Aréna bajnoka” számlálója később indult, mint a mérleg: a régi győzelmek se vesszenek el
+  if((s.wins||0)>0){ const L=s.life||(s.life={days:1}); if((L.arena_win||0)<s.wins) L.arena_win=s.wins; }
   const all=[...Object.values(WEAPONS).flat(),...Object.values(GEAR).flat()];
   const fix=it=>{ if(it&&!it.base){ const n=it.name.toLowerCase(); it.base=all.find(b=>n.includes(b.toLowerCase()))||null; } };
   s.equip=s.equip||{}; for(const [k] of SLOTS) if(!(k in s.equip)) s.equip[k]=null;
@@ -5048,7 +5050,7 @@ function achXpPct(st){ st=st||state; if(!st) return 0; let p=0; for(const a of A
 const fmtPct=v=>String(v).replace('.',',');
 const ACH=[
   {k:'quest',e:'🚚',n:'Éjszakai futár',d:'Teljesített küldetések',t:[50,500,2500,10000,25000],ti:['A város futárja','Az Éjjeli Járat legendája']},
-  {k:'arena_win',e:'⚔️',n:'Aréna bajnoka',d:'Megnyert arénaharcok',t:[25,250,1000,5000,15000],ti:['Az aréna bajnoka','A Népliget réme']},
+  {k:'arena_win',e:'⚔️',n:'Aréna bajnoka',d:'Megnyert arénaharcok',t:[25,250,1000,5000,15000],ti:['Az aréna bajnoka','A Népliget réme'],v:st=>Math.max((st.life||{}).arena_win||0,st.wins||0)},
   {k:'dungeon',e:'🕳️',n:'Kazamatajáró',d:'Legyőzött kazamata-emeletek (a Mélység nélkül)',t:[50,500,2000,8000,20000],ti:['A pincék ura','A föld alatti király']},
   {k:'deep',e:'🌀',n:'A Mélység',d:'A legmélyebb elért emelet',t:[10,50,150,300,500],ti:['A Feneketlen','Aki a mélybe nézett'],v:st=>(st.deep&&st.deep.best)||0},
   {k:'level',e:'⭐',n:'Tapasztalt',d:'Elért szint',t:[25,75,150,250,400],ti:['Veterán','Élő legenda'],v:st=>st.level||1},
