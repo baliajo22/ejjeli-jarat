@@ -2399,6 +2399,7 @@ html.idle #snowfall{display:none}
 .kaz-bar{flex-wrap:wrap;row-gap:8px}.kaz-bar .mg-chip[data-t=xmas]{flex:1 1 100%;justify-content:center;border-color:#9fd2ffaa;background:linear-gradient(90deg,#123052,#7a1c2a);color:#fff!important;box-shadow:0 0 18px -8px #9fd2ff}.kaz-bar .mg-chip[data-t=deep]{flex:1 1 100%;justify-content:center;border-color:#8d5bd6aa;background:linear-gradient(90deg,#1b1030,#2a1650 50%,#1b1030);box-shadow:0 0 18px -8px #8d5bd6;color:#efe6ff!important}.kaz-bar .mg-chip[data-t=deep] svg{color:#c9b3ff!important}.kaz-bar .mg-chip[data-t=deep].on{border-color:#b48cff;box-shadow:0 0 0 1px #b48cff66,0 0 22px -6px #8d5bd6}
 .work-card{border-color:#c9a13a66}.work-card.hot{border-color:#f2a33a;box-shadow:0 0 0 1px #f2a33a55,0 0 22px -8px #f2a33a}.work-card .bigbar{margin:8px 0}.work-hours{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}.work-hours .btn{flex-direction:column;gap:0;padding:8px 4px;line-height:1.15}.work-hours small{font-size:11px;color:var(--sodium,#f2a33a);font-weight:700}
 main.wrap:has(>.koc-cols){column-count:1!important;max-width:none!important}main.wrap>.koc-cols{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px;align-items:start}.koc-cols>.kc{display:flex;flex-direction:column;gap:16px;min-width:0}.koc-cols>.kc>*{margin:0!important;break-inside:avoid}.koc-cols .veh-card{width:100%}.work-pick{display:flex;flex-direction:column;gap:8px}.work-pick input[type=range]{width:100%;accent-color:var(--sodium,#f2a33a);height:28px}.work-sum{font-size:15px}.work-pay{color:var(--sodium,#f2a33a);font-size:18px}
+main.wrap:has(>.muh-cols){columns:auto!important;column-count:auto!important;column-width:auto!important}main.wrap:has(>.muh-cols)>.mg-bar{margin-top:0;margin-bottom:16px}main.wrap>.muh-pre{width:calc((100% - 43px)/3);margin:0!important}.muh-cols>.kc>figure.banner{margin:0 -16px!important}main.wrap>.muh-pre>*{margin-top:0;margin-bottom:0!important}
 .koc-cols .mg-group{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:0}.koc-cols .mg-group>.mg-bar{display:contents}.koc-cols .mg-group .mg-chip{min-width:0;width:100%;padding-inline:12px}.koc-cols .mg-group .mg-chip.mg-wide{grid-column:1/-1}
 main.wrap>.deep-grid{column-span:all;-webkit-column-span:all;display:grid;gap:14px;align-items:start}.deep-col{display:flex;flex-direction:column;gap:14px;min-width:0}.deep-col>*{margin:0!important;break-inside:avoid}.lad-gap{text-align:center;color:var(--muted,#8a93a8);letter-spacing:3px;line-height:1}
 .deep-board .lad-lvl{margin-left:6px}
@@ -5682,13 +5683,17 @@ function cehCols(){ if(view!=='ceh'||typeof matchMedia!=='function'||!matchMedia
 function muhelyCols(){ if(view!=='bolt'||boltTab!=='muhely'||typeof matchMedia!=='function'||!matchMedia('(min-width:1200px)').matches) return;
   const m=document.querySelector('main.wrap'); if(!m||m.querySelector('.muh-cols')) return; const mat=m.querySelector(':scope>section .mat-conv'); if(!mat) return;
   const C=document.createElement('div'); C.className='koc-cols muh-cols'; const A=document.createElement('div'), B=document.createElement('div'), R=document.createElement('div'); [A,B,R].forEach(x=>{ x.className='kc'; C.appendChild(x); });
-  const matCard=mat.closest('section'), foot=[]; let phase=0;
-  for(const e of [...m.children]){ if(e.matches('.fb-mini')){ foot.push(e); continue; }
+  const matCard=mat.closest('section'), foot=[], head=[], kids=[...m.children], tabI=kids.findIndex(e=>e.matches('.mg-bar,.mg-group')); let phase=0, hasEjf=false;
+  // a Kisbolt / Garázs / Műhely gombsor és ami fölötte van (pl. Első éjszaka sáv) marad fölül, ugyanott, mint a Kisboltban
+  for(const [i,e] of kids.entries()){ if(e.matches('.fb-mini')){ foot.push(e); continue; } if(i<=tabI){ head.push(e); continue; }
     if(phase===0){ A.appendChild(e); if(e===matCard) phase=1; continue; }
-    if(phase===1&&e.matches('.ejf-card')){ A.appendChild(e); continue; }
-    if(phase<=1){ B.appendChild(e); phase=2; continue; }
+    // a nyersanyagok alatt a tárgykészítés, középen az Éjfél-átalakítás (ha nincs Éjfél-kártya, a tárgykészítés marad középen)
+    if(phase===1&&e.matches('.ejf-card')){ B.appendChild(e); hasEjf=true; continue; }
+    if(phase<=1){ (hasEjf||kids.some(k=>k.matches('.ejf-card'))?A:B).appendChild(e); phase=2; continue; }
     R.appendChild(e); }
-  m.innerHTML=''; m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
+  // a gombsor fölötti elemek (Első éjszaka sáv) a Kisboltban az első hasáb szélességében állnak: itt is
+  m.innerHTML=''; const pre=head.filter(h=>!h.matches('.mg-bar,.mg-group')); if(pre.length){ const P=document.createElement('div'); P.className='muh-pre'; pre.forEach(h=>P.appendChild(h)); m.appendChild(P); }
+  head.filter(h=>h.matches('.mg-bar,.mg-group')).forEach(h=>m.appendChild(h)); m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
 let KOC_W=null; if(typeof window!=='undefined') window.addEventListener('resize',()=>{ const w=matchMedia('(min-width:1200px)').matches; if(KOC_W!==null&&w!==KOC_W&&(view==='kocsma'||view==='ceh'||(view==='bolt'&&boltTab==='muhely'))&&!battle) render(); KOC_W=w; });
 
 function fmtTime(ms){ const s=Math.ceil(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
@@ -5908,6 +5913,7 @@ function renderBolt(){
   }
   if(!state.shop.length) html+=`<p class="muted">Feri kifogyott. Kérj új kínálatot.</p>`;
   html+=`</section><p class="note">▲ jobb, ▼ gyengébb, mint ami most rajtad van. ${HOVER?'Vidd az egeret':'Koppints'} egy tárgyra, és látod, pontosan mit ad. A vett tárgy a hátizsákba kerül.</p>`;
+  html+=bagCard();   // a táska a boltban is: innen is egy kattintással eladhatod, ami nem kell
   return html;
 }
 /* ---------- inspecting other heroes ---------- */
