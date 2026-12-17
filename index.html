@@ -7787,13 +7787,17 @@ function gwErr(e){ console.warn(e); toast(/guild_war/.test((e&&e.message)||'')?'
 async function gwResolve(w){ const sv=await harcCall({action:'gwar',war:w.id});
   if(sv.ok){ if(sv.data&&sv.data.result){ w.status='done'; w.result=sv.data.result; } else { GW.at=0; await gwFetch(); GW.at=now(); } return; }
   if(sv.missing) return gwResolveLocal(w); console.warn('gwar',sv.msg); }
+/* Supabase returns at most 1000 rows per request: fetch the signups in small batches of wars, page by page */
+async function gwSignupsOf(ids){ const out=[], parts=[]; for(let i=0;i<ids.length;i+=25) parts.push(ids.slice(i,i+25));
+  await Promise.all(parts.map(async part=>{ for(let from=0;from<20000;from+=1000){ const {data,error}=await SB.from('guild_war_signups').select('*').in('war_id',part).order('id').range(from,from+999); if(error){ console.warn(error); return; } out.push(...(data||[])); if(!data||data.length<1000) return; } }));
+  return out; }
 async function gwFetch(){ if(!SB||!ONLINE.user||!state) return; const ch=guildChannel();
   const qs=[SB.from('guild_wars').select('*').eq('status','pending').limit(300)];
   if(ch){ qs.push(SB.from('guild_wars').select('*').eq('atk_ch',ch).order('created_at',{ascending:false}).limit(15)); qs.push(SB.from('guild_wars').select('*').eq('def_ch',ch).order('created_at',{ascending:false}).limit(15)); }
   const rs=await Promise.all(qs), m=new Map();
   for(const r of rs){ if(r.error){ console.warn(r.error); continue; } for(const row of r.data||[]) m.set(row.id,gwRow(row)); }
   const ids=[...m.keys()];
-  if(ids.length){ const {data,error}=await SB.from('guild_war_signups').select('*').in('war_id',ids); if(!error) for(const s of data||[]){ if(s.created_at&&Date.parse(s.created_at)>Date.now()+5*60e3) continue; const w=m.get(s.war_id); if(w) w.signups.push({cid:s.char_id,side:s.side,name:s.name,cls:s.cls,sex:s.sex,level:s.level}); } }
+  if(ids.length){ const data=await gwSignupsOf(ids); for(const s of data){ if(s.created_at&&Date.parse(s.created_at)>Date.now()+5*60e3) continue; const w=m.get(s.war_id); if(w) w.signups.push({cid:s.char_id,side:s.side,name:s.name,cls:s.cls,sex:s.sex,level:s.level}); } }
   GW.wars=[...m.values()]; GW.at=now(); }
 async function gwInsert(war){ const {data,error}=await SB.from('guild_wars').insert({atk_ch:war.atk.ch,atk_name:war.atk.name,atk_emblem:war.atk.emblem,def_ch:war.def.ch,def_name:war.def.name,def_emblem:war.def.emblem,def_bot:war.def.bot||null,starts_at:new Date(war.starts).toISOString()}).select('*').single();
   if(error){ gwErr(error); return null; } const w=gwRow(data); GW.wars.push(w); return w; }
