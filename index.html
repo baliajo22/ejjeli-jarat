@@ -825,7 +825,8 @@ html.in-play .sale-pct{display:none!important}
 .card.bf-card{position:relative;overflow:hidden;border:1.5px solid #f2a33a;background:linear-gradient(135deg,#0b0a10,#1d1424 70%,#2b1a10);padding-top:30px}
 .bf-card .bf-tag{position:absolute;top:0;left:0;background:#f2a33a;color:#0b0a10;font:400 18px/1 Bangers,Impact,sans-serif;letter-spacing:.12em;padding:6px 12px 5px;border-bottom-right-radius:12px}
 .bf-card h3{margin:0 0 4px;font-size:18px}.bf-card h3 s{color:var(--muted);font-weight:500;font-size:15px}.bf-card h3 b{color:#ffc56a}
-.bf-card p{margin:0;font-size:13px;color:var(--muted)}.bf-row{gap:10px;align-items:center}.bf-btn{flex:0 0 auto;width:auto}
+.bf-card p{margin:0;font-size:13px;color:var(--muted)}
+.card.bf-card{padding:26px 14px 10px}.bf-card .bf-tag{font-size:14px;padding:4px 10px 3px}.bf-card h3{font-size:15px;margin:0 0 2px}.bf-card p{font-size:12px}.bf-card .bf-btn{padding:6px 12px;font-size:14px}.bf-row{gap:10px;align-items:center}.bf-btn{flex:0 0 auto;width:auto}
 html.in-play .bf-card{display:none!important}
 .doll.drop-ok{box-shadow:inset 0 0 0 3px rgba(88,227,140,.55)}.doll.drop-hover{box-shadow:inset 0 0 0 3px #58e38c,0 0 24px rgba(88,227,140,.45)}
 .emb-props{display:flex;flex-direction:column;gap:8px}.emb-prop{display:flex;align-items:center;gap:10px}
@@ -1976,6 +1977,15 @@ html[lang=en] .logo::after{content:"Budapest";display:block;margin-top:8px;font-
 .pass-ban-sub{font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.pass-ban-sub b{color:#ff8a7a}.pass-ban-sub .ic.szk{width:15px;height:15px}
 .pass-ban-go{color:var(--ok)!important;animation:pbPulse 1.4s ease-in-out infinite;display:inline-block}
 .pass-ban-arr{flex:none;font-size:26px;line-height:1;color:var(--sodium)}
+/* nagy bérlet-kártya a Kocsma közepén */
+.pass-ban-name{font-size:12px;color:#d9c8ff;opacity:.85}
+@media (min-width:900px){
+.pass-ban.big{padding:14px 16px 14px 14px;gap:16px;border-width:1.5px;box-shadow:0 10px 30px -12px rgba(120,60,220,.7),0 0 0 1px rgba(255,214,120,.18) inset}
+.pass-ban.big .pass-ban-art,.pass-ban.big .pass-ban-art .port{width:92px;height:92px}
+.pass-ban.big .pass-ban-body{gap:7px}.pass-ban.big .pass-ban-top b{font:400 24px/1 Bangers,Impact,sans-serif;letter-spacing:.04em}.pass-ban.big .pass-ban-top b .ic{width:20px;height:20px}
+.pass-ban.big .pass-ban-top .mono{font-size:18px}.pass-ban.big .pass-ban-bar{height:11px;border-radius:6px}.pass-ban.big .pass-ban-sub{font-size:13px;white-space:normal}
+.pass-ban.big .pass-ban-arr{font-size:34px}
+}
 /* bérlet: vízszintes megállósor, buborékos jutalmak */
 .pt-wrap{display:flex;gap:6px;align-items:stretch;margin:4px 0 4px}
 .pt-side{display:flex;flex-direction:column;justify-content:space-between;padding:22px 0 30px;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);writing-mode:vertical-rl;transform:rotate(180deg)}
@@ -4033,7 +4043,8 @@ const EV_ON=()=>evInfo().on, evKind=()=>{ const E=evInfo(); return E.on?E.kind:'
 const EV_TXT={xp:{perk:'⭐ +50% XP mindenből',short:'+50% XP',title:'Az egész város ébren van'},gold:{perk:'💰 +50% Ft mindenből',short:'+50% Ft',title:'Pénzeső az éjszakában'}};
 function evLeftTxt(ms){ const h=Math.floor(ms/3600000), m=Math.floor(ms%3600000/60000); return h>=24?`${Math.floor(h/24)} nap ${h%24} óra`:h>0?`${h} óra ${m} perc`:`${m} perc`; }
 function evCard(){ const E=evInfo();
-  if(!E.on) return `<section class="card ev-card off"><div class="row between"><div><div class="label">${pic('moon')}Hétvégi Éjszakai Műszak</div><div class="note">Péntek 18:00-tól vasárnap éjfélig: ${EV_TXT[E.kind].short}, dupla esély pogácsára és plusz ingyen pörgetés. Kezdés ${evLeftTxt(E.left)} múlva.</div></div></div></section>`;
+  if(!E.on) return '';   // hétköznap nem mutatjuk (csak amikor tart)
+  if(false) return `<section class="card ev-card off"><div class="row between"><div><div class="label">${pic('moon')}Hétvégi Éjszakai Műszak</div><div class="note">Péntek 18:00-tól vasárnap éjfélig: ${EV_TXT[E.kind].short}, dupla esély pogácsára és plusz ingyen pörgetés. Kezdés ${evLeftTxt(E.left)} múlva.</div></div></div></section>`;
   return `<section class="card ev-card"><div class="ev-glow"></div><div class="label">${pic('moon')}Hétvégi Éjszakai Műszak · most tart!</div>
     <h3 class="ev-title">${EV_TXT[E.kind].title}</h3>
     <div class="ev-perks"><span class="chip">${EV_TXT[E.kind].perk}</span><span class="chip">${pic('pog')}Dupla esély pogácsára</span><span class="chip">${pic('wheel')}+1 ingyen pörgetés naponta</span></div>
@@ -5259,9 +5270,9 @@ function passBuy(){ const P=passSt(); if(P.prem) return; if(!spendPog(PASS.prem)
 function passBuyArt(){ const sk=SKINS[PASS_SKIN], fr=FRAME_BY[PASS_FRAME]; if(!sk&&!fr) return ''; const sx=String(state.sex||'m')[0];
   return `<div class="pass-buy-art" aria-hidden="true">${portrait(artOf(state.cls,sk?sx+'#'+PASS_SKIN:sx),frc(fr?{frame:PASS_FRAME}:null,''))}</div>`; }
 // a Kocsmában a küldetések fölött: a saját hős a Kalauz-skinben, haladás, következő jutalom
-function passBanner(){ if(!state||!passOn()) return ''; const P=passSt(), s=passStop(P), end=s>=PASS.stops, inStep=end?((P.pts-PASS.stops*PASS.step)%PASS.extra):(P.pts%PASS.step), need=end?PASS.extra:PASS.step, cl=passClaimable();
+function passBanner(big){ if(!state||!passOn()) return ''; const P=passSt(), s=passStop(P), end=s>=PASS.stops, inStep=end?((P.pts-PASS.stops*PASS.step)%PASS.extra):(P.pts%PASS.step), need=end?PASS.extra:PASS.step, cl=passClaimable();
   const sx=String(state.sex||'m')[0], art=artOf(state.cls,SKINS[PASS_SKIN]?sx+'#'+PASS_SKIN:sexLook(state)), nx=end?null:passRw(PASS_FREE[s]);
-  return `<button class="pass-ban ${cl?'rdy':''}" data-act="openpass"><span class="pass-ban-art">${portrait(art,'')}</span><span class="pass-ban-body"><span class="pass-ban-top"><b>${ic('moon')}Éjszakai bérlet</b><span class="mono">${s}/${PASS.stops}</span></span>
+  return `<button class="pass-ban ${big?'big':''} ${cl?'rdy':''}" data-act="openpass"><span class="pass-ban-art">${portrait(art,'')}</span><span class="pass-ban-body"><span class="pass-ban-top"><b>${ic('moon')}Éjszakai bérlet</b><span class="mono">${s}/${PASS.stops}</span></span>${big?`<span class="pass-ban-name">${esc(passName())} · még ${passDaysLeft()} nap</span>`:''}
     <span class="pass-ban-bar"><i style="width:${Math.round(100*inStep/need)}%"></i></span>
     <span class="pass-ban-sub">${cl?'<b class="pass-ban-go">Jutalom vár, vedd át!</b>':`${szIc()}<b>${fmt(inStep)}/${fmt(need)}</b> · minden küldetés +10`}${nx&&!cl?` · köv.: ${passRwShort(nx)}`:''}</span></span><span class="pass-ban-arr">›</span></button>`; }
 function passChip(){ if(!passOn()) return ''; const P=passSt(), s=passStop(P);
@@ -5605,8 +5616,8 @@ function nhStrip(){ if(!nhOn()||view==='kocsma') return ''; const n=state.nh, cu
 function renderKocsma(){
   if(state.quests&&state.quests.some(q=>q.tc||(!q.cf&&q.dur>60&&state.level<QUEST_CAP_LVL)||q.dur>Math.round(questMaxDur(Math.max(QUEST_CAP_LVL,state.level))*1.06))){ state.quests=genQuests(); save(); }   // old 10-20 minute offers -> the new curve
   if(state.active) return renderJourney();
-  let html=`${nhCard()}${minigameBar()}${advCard()}${typeof bfCard==='function'?bfCard():''}${typeof seasonNotice==='function'?seasonNotice():''}${banner('kocsma')}<section class="scene"><span class="label">${ic('pin')}Romkocsma · VII. kerület · 23:47</span><h2>Ica a pult mögül int</h2><p>„Megint gyűlnek a bejelentések, drágám. Válassz egyet, de előtte igyál egy kávét.”</p></section>${typeof seasonNotice==='function'&&SB?'':evCard()}${vehicleCard()}`;
-  html+=`<section class="stack"><div class="row between"><span class="label">${ic('box')}Bejelentések</span><span class="note with-ic">${ic('coffee','ic-coffee')}Éjfélkor újratöltődik</span></div>${passBanner()}`;
+  let html=`${nhCard()}${minigameBar()}${advCard()}${typeof bfCard==='function'?bfCard():''}${typeof seasonNotice==='function'?seasonNotice():''}${banner('kocsma')}<section class="scene"><span class="label">${ic('pin')}Romkocsma · VII. kerület · 23:47</span><h2>Ica a pult mögül int</h2><p>„Megint gyűlnek a bejelentések, drágám. Válassz egyet, de előtte igyál egy kávét.”</p></section>${passBanner(true)}${typeof seasonNotice==='function'&&SB?'':evCard()}${vehicleCard()}`;
+  html+=`<section class="stack"><div class="row between"><span class="label">${ic('box')}Bejelentések</span><span class="note with-ic">${ic('coffee','ic-coffee')}Éjfélkor újratöltődik</span></div>`;
   if(selQuest&&!state.quests.some(q=>q.id===selQuest)) selQuest=null;
   for(const q of state.quests){
     const busy=!!state.active, fr=qFrac(q), poor=fr<=0, part=fr>0&&fr<1, sel=selQuest===q.id;
@@ -5663,7 +5674,8 @@ function kocsmaCols(){ if(view!=='kocsma'||typeof matchMedia!=='function'||!matc
     else M.appendChild(e); }
   const veh=C.querySelector('.veh-card'); if(veh) L.appendChild(veh);
   const top=[...M.children].filter(e=>e.matches('.mg-group,figure.banner,.scene')); top.reverse().forEach(e=>M.prepend(e)); const wk=M.querySelector(':scope>.work-card'); if(wk){ const vh=L.querySelector('.veh-card'); if(vh) vh.after(wk); else L.appendChild(wk); }
-  const bf=C.querySelector('.bf-card'); if(bf){ const sc=M.querySelector(':scope>.scene'); if(sc) sc.after(bf); else M.prepend(bf); }   // akció: középen, Ica jelenete alatt
+  const bf=C.querySelector('.bf-card'); if(bf){ const pb=M.querySelector(':scope>.pass-ban'), sc=M.querySelector(':scope>.scene'); if(pb) pb.after(bf); else if(sc) sc.after(bf); else M.prepend(bf); }   // akció: középen, Ica (és a bérlet) alatt, kicsiben
+  const ev=C.querySelector('.ev-card'); if(ev){ const hd=Rr.querySelector('section.stack>.row'); if(hd) hd.after(ev); else Rr.prepend(ev); }   // hétvégi esemény: jobb oldalt, a Bejelentések felirat alatt (ahol a bérlet volt)
   m.innerHTML=''; head.forEach(h=>m.appendChild(h)); m.appendChild(C); foot.forEach(f=>m.appendChild(f)); }
 // gépen a céh oldala fix oszlopokban: bal = jelenet, közép = fülek + céh adatai (fejlesztésnél a kassza is), jobb = a fül tartalma
 function cehCols(){ if(view!=='ceh'||typeof matchMedia!=='function'||!matchMedia('(min-width:1200px)').matches) return;
@@ -8179,7 +8191,7 @@ const SHOP={ok:false,busy:false,sel:'p80',start:null};
 const bfOn=()=>!!curSale();   // van-e most pogácsa-akció (Black Friday, karácsony)
 const STARTER={id:'start',pog:40,gold:3000,huf:1490};
 function bfCard(){ if(!SB||!state) return ''; const S=curSale(); if(!S) return ''; const big=SHOP_PACKS.find(p=>p.id==='p500');
-  return `<section class="card bf-card${S.tag==='Karácsony'?' xmas-sale':''}"><div class="bf-tag">${S.head}</div><div class="row between bf-row"><div><h3>Minden pogácsacsomag <b>20–30%-kal olcsóbb</b></h3><p>${pogIc()}Csak ${S.until}. ${S.huf.p500?`Új óriáscsomag: 500 pogácsa ${fmt(S.huf.p500)} Ft ${fmt(big.huf0)} Ft helyett.`:`200 pogácsa most ${fmt(S.huf.p200)} Ft ${fmt(12990)} Ft helyett.`}</p></div><button class="btn primary bf-btn" data-act="shop">Megnézem</button></div></section>`; }
+  return `<section class="card bf-card${S.tag==='Karácsony'?' xmas-sale':''}"><div class="bf-tag">${S.head}</div><div class="row between bf-row"><div><h3>Minden pogácsacsomag <b>20–30%-kal olcsóbb</b></h3><p>${pogIc()}Csak ${S.until}.</p></div><button class="btn small primary bf-btn" data-act="shop">Megnézem</button></div></section>`; }
 function starterCheck(){ if(SHOP.start!==null||SHOP.chk||!SB||!ONLINE.user) return; SHOP.chk=1;
   Promise.resolve().then(()=>SB.from('purchases').select('id').eq('user_id',ONLINE.user.id).eq('pack','start').in('status',['paid','refunded','disputed']).limit(1))
     .then(({data,error})=>{ SHOP.chk=0; if(error) return; SHOP.start=!!(data&&data.length); if(!SHOP.start&&!SHOP.picked) SHOP.sel='start'; else if(SHOP.start&&SHOP.sel==='start') SHOP.sel='p80'; if($('.shop-grid')) openShop(); })
@@ -8383,7 +8395,7 @@ function renderArenaOnline(){
 }
 { const _ba=renderArena; renderArena=function(){ return (typeof ONLINE!=='undefined'&&ONLINE.user&&SB)?renderArenaOnline():_ba(); }; }
 /* Ica a Black Fridayről és a hétvégi műszakról is beszél */
-const ICA_XMAS=['Karácsony van, drágám! A pogácsa most olcsóbb, és van egy 500-as óriászsákom is.','Az 500-as pogácsás zsák most 19 990 Ft. Fát alá, hőst fölé.','Január 6-ig akciós a pogácsa. Utána megint rendes áron sírsz.','Bejgli nincs, de pogácsa akciósan van. Ennyit tudok tenni.'];
+const ICA_XMAS=['Karácsony van, drágám! A pogácsa most olcsóbb, január 6-ig.','Az 500-as pogácsás zsák most 19 990 Ft. Fát alá, hőst fölé.','Január 6-ig akciós a pogácsa. Utána megint rendes áron sírsz.','Bejgli nincs, de pogácsa akciósan van. Ennyit tudok tenni.'];
 const ICA_BF=['Black Friday van, drágám! A pogácsa most 30%-kal olcsóbb, csak Ferinek el ne mondd.','Nálam most minden pogácsacsomag olcsóbb. A pörkölt nem, az fix ár.','Vasárnap éjfélig akciós a pogácsa. Utána megint rendes áron sírsz.','Black Friday: a 200-as pogácsás zsák most 9090 Ft. Én a helyedben nem gondolkodnék.'];
 const ICA_EV=[(typeof evKind==='function'&&evKind()==='gold')?'Pénzeső van, drágám! Hétvégén minden munka másfélszer annyit fizet.':'Hétvégi műszak van! Most minden munka több tapasztalatot hoz.','Hétvégén dupla eséllyel potyog a pogácsa. Ne a pultnál ácsorogj!','Ma kétszer is pöröghetsz a keréken, drágám. Hétvége van.'];
 { const _nl=npcLine; npcLine=function(k){ if(k==='kocsma'){ const bf=typeof bfOn==='function'&&bfOn()&&SB&&!window.IN_PLAY, ev=typeof EV_ON==='function'&&EV_ON();
