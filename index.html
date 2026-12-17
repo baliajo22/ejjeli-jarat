@@ -586,6 +586,25 @@ small.up{color:var(--ok)} small.down{color:var(--bad)} small.eq{color:var(--mute
 .mat-conv{margin-top:8px}
 .mat-conv summary{cursor:pointer}
 .conv-row{padding:6px 0;border-bottom:1px solid var(--line)}
+.mat-conv>summary.conv-sum{display:flex;align-items:center;gap:10px;cursor:pointer;list-style:none;padding:10px 12px;margin-top:4px;border-radius:12px;background:linear-gradient(160deg,rgba(242,194,48,.14),rgba(242,194,48,.05));border:1px solid rgba(242,194,48,.45);color:var(--ink,#fff);user-select:none}
+.mat-conv>summary.conv-sum::-webkit-details-marker{display:none}
+.conv-sum:hover{background:linear-gradient(160deg,rgba(242,194,48,.22),rgba(242,194,48,.08))}
+.conv-sum .conv-sw{width:30px;height:30px;flex:none;display:grid;place-items:center;border-radius:50%;background:rgba(242,194,48,.25);color:#ffd866;font-size:18px;font-weight:800}
+.conv-sum>span:nth-child(2){display:flex;flex-direction:column;line-height:1.2;flex:1}.conv-sum small{opacity:.72;font-size:12px}
+.conv-chev{width:9px;height:9px;border-right:2px solid #ffd866;border-bottom:2px solid #ffd866;transform:rotate(45deg);transition:transform .2s;margin-right:4px}
+.mat-conv[open] .conv-chev{transform:rotate(-135deg)}
+.mat-row .mat{position:relative}
+.mat.conv-out{animation:convOut .5s ease}.mat.conv-in{animation:convIn .7s cubic-bezier(.3,1.6,.5,1)}
+@keyframes convOut{40%{transform:scale(.9);filter:brightness(.7)}}
+@keyframes convIn{0%{transform:scale(1)}45%{transform:scale(1.14);box-shadow:0 0 0 2px #ffd866,0 0 22px rgba(255,216,102,.7)}100%{transform:scale(1)}}
+.conv-float{position:absolute;left:50%;top:6px;transform:translateX(-50%);font:800 15px/1 var(--f-body,inherit);pointer-events:none;animation:convFloat 1.1s ease-out forwards;text-shadow:0 2px 6px #000}
+.conv-float.pos{color:#7dffa1}.conv-float.neg{color:#ff8f8f}
+@keyframes convFloat{0%{opacity:0;transform:translate(-50%,6px)}20%{opacity:1}100%{opacity:0;transform:translate(-50%,-26px)}}
+.conv-fly{position:fixed;width:32px;height:32px;z-index:9999;pointer-events:none;animation:convFly .6s cubic-bezier(.5,0,.4,1) forwards;filter:drop-shadow(0 0 8px #ffd866)}
+.conv-fly img{width:100%;height:100%}
+@keyframes convFly{0%{transform:translate(0,0) scale(1)}50%{transform:translate(calc(var(--dx)*.5),calc(var(--dy)*.5 - 34px)) scale(1.25)}100%{transform:translate(var(--dx),var(--dy)) scale(.6);opacity:.2}}
+@media (prefers-reduced-motion:reduce){.mat.conv-out,.mat.conv-in,.conv-fly,.conv-float{animation:none}}
+.conv-range{width:100%;margin:8px 0 2px;accent-color:var(--gold,#f2c230)}
 .craft-slots{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .cslot{display:flex;flex-direction:column;align-items:center;gap:3px;background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:6px 2px;color:inherit;font:inherit;font-size:10px;cursor:pointer}
 .cslot .itile{width:34px;height:34px}
@@ -5778,8 +5797,27 @@ function costHtml(cost){ const m=mats(); return Object.entries(cost).map(([k,v])
 function disenchant(id){ const i=state.inv.findIndex(x=>x.id===id); if(i<0) return; const it=state.inv[i], y=disenchantYield(it), m=mats();
   for(const [k,v] of Object.entries(y)) m[k]=(m[k]||0)+v;
   state.inv.splice(i,1); track('disench',1); save(); render(); sfx('clink'); toast(`${it.name} szétszedve: ${Object.keys(y).map(k=>MATS.find(x=>x.id===k).name).join(', ')}.`); }
-function convertMat(r){ const m=mats(), a=MATS[r].id, b=MATS[r+1].id, fee=craftFee(r); if((m[a]||0)<CONVERT_N||state.gold<fee) return;
-  m[a]-=CONVERT_N; m[b]=(m[b]||0)+1; state.gold-=fee; save(); render(); sfx('coins'); toast(`${CONVERT_N} ${MATS[r].name} → 1 ${MATS[r+1].name}`); }
+// nyersanyag-átváltás csúszkával: egyszerre többet is (ahányszor 5 van belőle és kifizethető)
+let CONV_OPEN=false; const CONV_K={};
+function convMax(r,m=mats()){ return Math.max(0,Math.min(Math.floor((m[MATS[r].id]||0)/CONVERT_N),Math.floor(state.gold/craftFee(r)))); }
+function convRow(i,m){ const mx=convMax(i,m), k=Math.max(1,Math.min(mx,CONV_K[i]||1)), fee=craftFee(i);
+  if(mx<1) return `<div class="conv-row"><div class="row between"><span class="row" style="gap:6px">${matIc(i,'sm')}${CONVERT_N} → ${matIc(i+1,'sm')}1</span><button class="btn small" disabled>${fmt(fee)} Ft</button></div></div>`;
+  return `<div class="conv-row"><div class="row between"><span class="row" style="gap:6px">${matIc(i,'sm')}<b class="mono" id="cva${i}">${k*CONVERT_N}</b> → ${matIc(i+1,'sm')}<b class="mono" id="cvb${i}">${k}</b></span><button class="btn small primary" data-act="matconv" data-r="${i}">Átváltom · <span id="cvf${i}">${fmt(k*fee)}</span> Ft</button></div>
+    ${mx>1?`<input type="range" class="conv-range" min="1" max="${mx}" step="1" value="${k}" data-r="${i}" aria-label="Hányszor váltsak át">`:''}</div>`; }
+document.addEventListener('input',e=>{ const t=e.target; if(!t||!t.classList||!t.classList.contains('conv-range')) return; const i=+t.dataset.r, k=+t.value; CONV_K[i]=k;
+  const a=document.getElementById('cva'+i), b=document.getElementById('cvb'+i), f=document.getElementById('cvf'+i); if(a) a.textContent=k*CONVERT_N; if(b) b.textContent=k; if(f) f.textContent=fmt(k*craftFee(i)); });
+document.addEventListener('toggle',e=>{ if(e.target&&e.target.classList&&e.target.classList.contains('mat-conv')) CONV_OPEN=e.target.open; },true);
+function convertMat(r){ const m=mats(), a=MATS[r].id, b=MATS[r+1].id, fee=craftFee(r), mx=convMax(r,m); if(mx<1) return;
+  const k=Math.max(1,Math.min(mx,CONV_K[r]||1)); CONV_K[r]=0; CONV_OPEN=true;
+  m[a]-=CONVERT_N*k; m[b]=(m[b]||0)+k; state.gold-=fee*k; save(); render(); sfx('coins'); convFx(r,k); toast(`${CONVERT_N*k} ${MATS[r].name} → ${k} ${MATS[r+1].name}`); }
+// kis animáció: a forrás-nyersanyag összehúzódik (−), a cél felvillan (+), köztük a nyersanyag átrepül
+function convFx(r,k){ const A=document.querySelector('.mat-row .mat.r'+r), B=document.querySelector('.mat-row .mat.r'+(r+1)); if(!A||!B) return;
+  const fl=(el,txt,cls)=>{ const f=document.createElement('span'); f.className='conv-float '+cls; f.textContent=txt; el.appendChild(f); };
+  A.classList.add('conv-out'); fl(A,'−'+(CONVERT_N*k),'neg');
+  const ra=A.getBoundingClientRect(), rb=B.getBoundingClientRect(), icn=A.querySelector('.mat-ic'); if(icn){ const c=icn.cloneNode(true); c.classList.add('conv-fly'); c.style.left=(ra.left+ra.width/2-16)+'px'; c.style.top=(ra.top+14)+'px';
+    c.style.setProperty('--dx',(rb.left-ra.left)+'px'); c.style.setProperty('--dy',(rb.top-ra.top)+'px'); document.body.appendChild(c); setTimeout(()=>c.remove(),700); }
+  setTimeout(()=>{ B.classList.add('conv-in'); fl(B,'+'+k,'pos'); },430);
+  setTimeout(()=>{ A.classList.remove('conv-out'); B.classList.remove('conv-in'); document.querySelectorAll('.conv-float').forEach(e=>e.remove()); },1600); }
 let CRAFT={slot:'fegyver',rar:1,stats:[]};
 function craftStatN(){ return TRINKET.includes(CRAFT.slot)?STAT_NT[CRAFT.rar]:STAT_N[CRAFT.rar]; }
 function craftPreview(){ const lvl=state.level, RM_=RAR_RM[CRAFT.rar], SM_=RAR_SM[CRAFT.rar], p=[];
@@ -5799,7 +5837,7 @@ function renderMuhely(){
   CRAFT.stats=CRAFT.stats.slice(0,n);
   let html=`${boltTabs()}${banner('muhely')}<section class="scene"><span class="label">${ic('workshop')}Műhely · Gyuri bácsi satupadja</span><h2>Amit nem használsz, abból lesz az új</h2><p>Szedd szét a felesleges cuccaidat nyersanyagra, aztán készíts belőlük saját tárgyat, olyan tulajdonságokkal, amilyeneket te választasz.</p></section>`;
   html+=`<section class="card"><div class="row between" style="margin-bottom:8px"><span class="label">${ic('box')}Nyersanyagaid</span></div><div class="mat-row">${MATS.map((x,i)=>`<div class="mat r${i}">${matIc(i)}<b class="mono">${m[x.id]||0}</b><span>${x.name}</span></div>`).join('')}${state.ejko?`<button class="mat mat-ejko" data-act="ejkoinfo"><span class="mat-ic"><img src="ic/mat_ejfelko.webp" alt="" aria-hidden="true"></span><b class="mono">${state.ejko}</b><span>${EJKO_N}</span></button>`:''}</div>
-    <details class="mat-conv"><summary class="note">Átváltás: ${CONVERT_N} alacsonyabb → 1 magasabb</summary>${MATS.slice(0,4).map((x,i)=>`<div class="row between conv-row"><span class="row" style="gap:6px">${matIc(i,'sm')}${CONVERT_N} → ${matIc(i+1,'sm')}1</span><button class="btn small" data-act="matconv" data-r="${i}" ${(m[x.id]||0)<CONVERT_N||state.gold<craftFee(i)?'disabled':''}>${fmt(craftFee(i))} Ft</button></div>`).join('')}</details></section>`;
+    <details class="mat-conv" ${CONV_OPEN?'open':''}><summary class="conv-sum"><span class="conv-sw" aria-hidden="true">⇄</span><span><b>Nyersanyag-átváltás</b><small>${CONVERT_N} alacsonyabb → 1 magasabb</small></span><span class="conv-chev" aria-hidden="true"></span></summary>${MATS.slice(0,4).map((x,i)=>convRow(i,m)).join('')}</details></section>`;
   html+=ejfCard();
   // crafting
   html+=`<section class="card stack"><span class="label">${ic('refresh')}Saját tárgy készítése</span>
