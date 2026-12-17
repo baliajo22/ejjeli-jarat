@@ -6096,7 +6096,11 @@ const tAgo=t=>{ const m=Math.round((now()-t)/60000); return m<1?'most':m<60?`${m
 /* ---- guild chat ---- */
 function chatMsgs(){ const L=guildChat().filter(m=>!isBlocked(m.fromCid||(m.fromKey||'').slice(2))); if(!L.length) return `<p class="muted" style="margin:6px 0">Még csend van. Köszönj a céhnek!</p>`;
   return L.slice(-40).map(m=>{ const cid=m.fromCid||(m.fromKey||'').slice(2); return `<div class="cmsg ${m.fromKey==='c-'+state.cid||cid===state.cid?'me':''}"><span class="pl-row"${pIns(cid)}>${portrait(artOf(m.fromCls,null,m.from),frc(cid,'cmsg-p'))}</span><div><div class="cmsg-h"><b class="pl-name"${pIns(cid)}>${esc(m.from)}</b><span class="note">${tAgo(m.at)}</span>${cid&&cid!==state.cid?`<button class="cm-flag" data-act="reportp" data-c="${esc(cid)}" data-n="${esc(m.from)}" data-m="${esc(String(m.id||''))}" aria-label="${HT('Jelentés','Report')}" title="${HT('Jelentés','Report')}">${ic('flag')}</button>`:''}</div><div class="cmsg-b" translate="no">${esc(cleanMsg(m.body))}</div></div></div>`; }).join(''); }
-function chatBox(){ setTimeout(()=>{ const el=$('#gchat'); if(el) el.scrollTop=1e6; },0);
+// újrarajzoláskor (más frissítések miatt) se vesszen el a félbeírt üzenet, és ne ugorjon a lista az aljára, ha épp visszaolvasol
+let GC_DRAFT='';
+function chatBox(){ const old=$('#gchat'), oi=$('#gmsg'), keep=old&&old.scrollHeight-old.scrollTop-old.clientHeight>=40?old.scrollTop:null;
+  if(oi) GC_DRAFT=oi.value; const foc=!!oi&&document.activeElement===oi, ss=oi?oi.selectionStart:null, se=oi?oi.selectionEnd:null;
+  setTimeout(()=>{ const el=$('#gchat'); if(el) el.scrollTop=keep==null?1e6:keep; const i=$('#gmsg'); if(i){ if(GC_DRAFT&&!i.value) i.value=GC_DRAFT; if(foc){ i.focus({preventScroll:true}); try{ i.setSelectionRange(ss,se); }catch(e){} } } },0);
   return `<section class="card gchat"><div class="row between" style="margin-bottom:6px"><span class="label">${ic('chat')}Céhes chat</span></div><div class="gchat-list" id="gchat">${chatMsgs()}</div>
     <div class="chat-in"><input id="gmsg" maxlength="300" placeholder="Írj a céhnek…" autocomplete="off"><button class="btn small primary" data-act="gsend" aria-label="Küldés">${ic('send')}</button></div></section>${circCard()}`; }
 // körlevél: a vezető és a tisztek egy üzenetet küldhetnek a céh minden valódi tagjának postájába
@@ -6121,7 +6125,7 @@ async function sendCirc(){ if(sendCirc.busy) return; const A=gActing(), t=$('#ci
   catch(e){ toast('Nem sikerült elküldeni, próbáld újra.'); }
   finally{ sendCirc.busy=false; } }
 function refreshChat(){ const el=$('#gchat'); if(el){ const atEnd=el.scrollHeight-el.scrollTop-el.clientHeight<40; el.innerHTML=chatMsgs(); if(atEnd) el.scrollTop=1e6; } const th=$('#mthread'); if(th&&MAIL.tab==='thread'){ const h=threadHtml(); if(h!==th.dataset.h){ const atEnd=th.scrollHeight-th.scrollTop-th.clientHeight<40; th.innerHTML=h; th.dataset.h=h; if(atEnd) mthreadEnd(th); } } }   // csak új üzenetnél, és csak ha alul voltál: olvasás közben nem ugrik el
-async function doGuildSend(){ const i=$('#gmsg'); if(!i||!i.value.trim()) return; const v=i.value; i.value=''; const ok=await sendGuildMsg(v); if(ok!==true){ i.value=v; if(ok===false&&!(typeof MB!=='undefined'&&now()-(MB.errShown||0)<1500)) toast('Nem sikerült elküldeni.'); return; } refreshChat(); const el=$('#gchat'); if(el) el.scrollTop=1e6; i.focus(); }
+async function doGuildSend(){ const i=$('#gmsg'); if(!i||!i.value.trim()) return; const v=i.value; i.value=''; GC_DRAFT=''; const ok=await sendGuildMsg(v); if(ok!==true){ i.value=v; GC_DRAFT=v; const i2=$('#gmsg'); if(i2&&i2!==i) i2.value=v; if(ok===false&&!(typeof MB!=='undefined'&&now()-(MB.errShown||0)<1500)) toast('Nem sikerült elküldeni.'); return; } refreshChat(); const el=$('#gchat'); if(el) el.scrollTop=1e6; i.focus(); }
 /* ---- mailbox ---- */
 let MAIL={tab:'posta'};
 function mailBtn(){ const n=mailUnread(); return `<button class="chip snd mail-btn" data-act="openmail" title="Postaláda" aria-label="Postaláda${n?`, ${n} új`:''}">${ic('mail')}${n?`<span class="mail-badge" id="mailbadge">${n>9?'9+':n}</span>`:''}</button>`; }
@@ -7552,7 +7556,7 @@ document.addEventListener('click',e=>{
 });
 
 function nameCheck(){ const b=$('#startbtn'), i=$('#nm'); if(!b||!i) return; b.disabled=!!b.dataset.full||i.value.trim().length<3; }
-document.addEventListener('input',e=>{ if(e.target.id==='nm') nameCheck(); if(e.target.id==='rsearch'){ RANG.q=e.target.value; rangRefresh(); rangSearchRemote(RANG.q); } });
+document.addEventListener('input',e=>{ if(e.target.id==='gmsg') GC_DRAFT=e.target.value; if(e.target.id==='nm') nameCheck(); if(e.target.id==='rsearch'){ RANG.q=e.target.value; rangRefresh(); rangSearchRemote(RANG.q); } });
 (()=>{ const root=document.getElementById('overlay-root'); if(!root) return; let y=0, locked=false;
   const sync=()=>{ const open=!!root.firstElementChild; if(open&&!locked){ y=window.scrollY; locked=true; document.body.classList.add('modal-open'); Object.assign(document.body.style,{position:'fixed',top:`-${y}px`,left:'0',right:'0',width:'100%'}); }
     else if(!open&&locked){ locked=false; document.body.classList.remove('modal-open'); Object.assign(document.body.style,{position:'',top:'',left:'',right:'',width:''}); window.scrollTo(0,y); } };
