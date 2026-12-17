@@ -3769,7 +3769,11 @@ function statEffects(k){
   const sfx=skillFx(state), hpm=1+(sfx.hp||0);
   if(k==='con') out.push(line('Életerő',fmt(Math.round(maxHp(s.con,lvl,state.cls)*hpm))+' HP',fmt(Math.round(maxHp(n,lvl,state.cls)*hpm))+' HP'));
   const capNote=(v,max)=>v>=max-1e-9?'<span class="eff-max">elérted a maximumot</span>':`<span class="muted">(legfeljebb ${pct(max)})</span>`;
-  if(k==='lck'){ const cc=x=>critChance({stats:{lck:x},level:lvl,fx:sfx}); out.push(line('Krit esély',pct(cc(s.lck)),pct(cc(n)),capNote(cc(s.lck),.5))); }
+  if(k==='lck'){ const cc=x=>critChance({stats:{lck:x},level:lvl,fx:sfx});
+    // a szerencse önmagában legfeljebb 50%-ot ad, a képességfa e fölé tesz (összesen legfeljebb 60%): a jelzés a szerencsés részt nézze, ne az összeget
+    const K=40+lvl*4, m=c.crit, base=x=>Math.min(.5,x/(x+K)*m), top=Math.min(FX_CAP.crit,.5+(sfx.crit||0)), need=Math.max(0,Math.ceil(.5*K/(m-.5))-s.lck);
+    const note=base(s.lck)>=.5-1e-9?`<span class="eff-max">elérted a maximumot${top>.5?` (${pct(top)} a képességfával)`:''}</span>`:`<span class="muted">(legfeljebb ${pct(top)}${need>0&&need<=60?`, még kb. ${need} szerencse`:''})</span>`;
+    out.push(line('Krit esély',pct(cc(s.lck)),pct(cc(n)),note)); }
   const vs=Object.keys(CLASSES).filter(x=>CLASSES[x].main===k).map(x=>PLURAL[x]).join(' és ');
   if(vs) out.push(line(`Védelem ${vs} ellen`,pct(resist(s[k],lvl)),pct(resist(n,lvl)),capNote(resist(s[k],lvl),.5)));
   return out.join('');
