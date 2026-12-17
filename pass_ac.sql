@@ -1,7 +1,7 @@
 -- Éjszakai bérlet + csalásvédelem (futtasd péntek 0:00 előtt, ekkor jár le a csalásvédelmi szünet)
 -- A bérlet jutalmai egyszerre is átvehetők ("Minden elért jutalom átvétele"), ilyenkor sok forint és pogácsa jön egyszerre.
 -- A csalásvédelem ezért annyi plusz forintot és pogácsát enged, amennyit a mentés óta frissen átvett megállók legfeljebb adhatnak.
--- Más szabály nem változik. Csak olvassa a hős adatait, semmit nem ír át bennük.
+-- Ráhagyásként a céhes és más forint-bónuszok is beleszámítanak. Más szabály nem változik. Csak olvassa a hős adatait, semmit nem ír át bennük.
 
 create or replace function public.ej_pass_new(d jsonb, old_d jsonb) returns int[]
 language plpgsql immutable as $$
@@ -19,20 +19,36 @@ begin
   return array[greatest(0, nc - oc), greatest(0, ne - oe)];
 end $$;
 
+-- a céhes forint-bónusz (Kincstár: +2%/szint, legfeljebb 80 szint) és a többi forint-bónusz (főgonosz, képességfa,
+-- albérlet, Éjfél-szett, események) ráhagyásként beleszámít: a bérlet forintját ennyivel megszorozva is átengedi
+create or replace function public.ej_gold_bonus(d jsonb) returns numeric
+language sql immutable as $f$
+  select 1.5 + 0.02 * least(greatest(coalesce(public.ej_num(d #> '{guild,upg,kincstar}'), 0), 0), 80)
+$f$;
+
 do $$
 declare d text; n text;
+  orig_g constant text := 'if g - og > 25000 + 1600 * lvl + dt * (10 + 4 * lvl) then';
+  old_g  constant text := 'if g - og > 25000 + 1600 * lvl + dt * (10 + 4 * lvl) + ((public.ej_pass_new(d, old_d))[1] * 4 + (public.ej_pass_new(d, old_d))[2] * 2) * (200 + 80 * lvl) then';
+  new_g  constant text := 'if g - og > 25000 + 1600 * lvl + dt * (10 + 4 * lvl) + ((public.ej_pass_new(d, old_d))[1] * 4 + (public.ej_pass_new(d, old_d))[2] * 2) * (200 + 80 * lvl) * public.ej_gold_bonus(d) then';
+  orig_p constant text := 'if pg - opg > 60 + dt / 45 then';
+  new_p  constant text := 'if pg - opg > 60 + dt / 45 + (public.ej_pass_new(d, old_d))[1] * 10 then';
 begin
   d := pg_get_functiondef('public.ej_char_problems(jsonb,integer,jsonb,integer,numeric)'::regprocedure);
-  if d like '%ej_pass_new%' then raise notice 'már be van építve'; return; end if;
-  n := replace(d, 'if g - og > 25000 + 1600 * lvl + dt * (10 + 4 * lvl) then',
-                  'if g - og > 25000 + 1600 * lvl + dt * (10 + 4 * lvl) + ((public.ej_pass_new(d, old_d))[1] * 4 + (public.ej_pass_new(d, old_d))[2] * 2) * (200 + 80 * lvl) then');
+  if position(new_g in d) > 0 then raise notice 'már be van építve'; return; end if;
+  -- forint: az eredeti szabályból vagy a korábbi (bónusz nélküli) bérletes változatból
+  n := replace(d, old_g, new_g);
+  if n = d then n := replace(d, orig_g, new_g); end if;
   if n = d then raise exception 'ej_char_problems: nem találom a forint-szabályt'; end if;
   d := n;
-  n := replace(d, 'if pg - opg > 60 + dt / 45 then',
-                  'if pg - opg > 60 + dt / 45 + (public.ej_pass_new(d, old_d))[1] * 10 then');
-  if n = d then raise exception 'ej_char_problems: nem találom a pogácsa-szabályt'; end if;
-  execute n;
+  -- pogácsa: csak ha még nincs benne
+  if position(new_p in d) = 0 then
+    n := replace(d, orig_p, new_p);
+    if n = d then raise exception 'ej_char_problems: nem találom a pogácsa-szabályt'; end if;
+    d := n;
+  end if;
+  execute d;
 end $$;
 
 -- ellenőrzés: "true"-nak kell állnia
-select 'bérlet a csalásvédelemben' as mi, pg_get_functiondef('public.ej_char_problems(jsonb,integer,jsonb,integer,numeric)'::regprocedure) like '%ej_pass_new(d, old_d))[1] * 10%' as rendben;
+select 'bérlet + céhes bónusz a csalásvédelemben' as mi, pg_get_functiondef('public.ej_char_problems(jsonb,integer,jsonb,integer,numeric)'::regprocedure) like '%ej_gold_bonus(d) then%' as rendben;
