@@ -4050,10 +4050,12 @@ function load(){
   return r.current?readChar(r.current):null;
 }
 function listChars(){ return readRoster().ids.map(id=>readChar(id)).filter(Boolean).sort((a,b)=>(b.savedAt||0)-(a.savedAt||0)); }
-function leaveChar(){ save(); flushCloud(); const r=readRoster(); r.current=null; writeRoster(r); state=null; hideTip(); $('#overlay-root').innerHTML=''; battle=null; render(); window.scrollTo(0,0); }
+// karakterváltáskor az előző hős rangpontja/helyezése ne maradjon meg (ugyanazon az eszközön több hős)
+function rankReset(){ ONLINE.myRating=null; ONLINE.myRank=null; ONLINE.playersAt=0; ONLINE.more=[]; RANG.sig=''; }
+function leaveChar(){ rankReset(); save(); flushCloud(); const r=readRoster(); r.current=null; writeRoster(r); state=null; hideTip(); $('#overlay-root').innerHTML=''; battle=null; render(); window.scrollTo(0,0); }
 function enterChar(id){
   const st=readChar(id); if(!st) return;
-  state=migrate(st); if(!(state.arena[0]&&state.arena[0].rank)) state.arena=genArena();
+  state=migrate(st); rankReset(); if(!(state.arena[0]&&state.arena[0].rank)) state.arena=genArena();
   view='karakter'; lvlFx=false; syncLadder(); save(); render(); window.scrollTo(0,0);
   const fresh=(state.arenaLog||[]).filter(l=>l.at>(state.seenLog||0));
   if(fresh.length){ state.seenLog=now(); save(); toast(`${fresh.length} támadás ért az arénában, amíg távol voltál. Nézd meg az Arénában!`); }
@@ -4700,7 +4702,7 @@ function renderDeep(){
   if(state.level<DEEP_LVL) return html+`<section class="card lock-card">${ic('lock')}<div><h3>A ${DEEP_LVL}. szinten nyílik meg</h3><p class="muted">Még ${DEEP_LVL-state.level} szintet kell lépned. Akkor lemerülhetsz: végtelen emelet, minden tizediken főgonosz, különleges tárgyak, pogácsa és címek.</p></div></section>`+deepBoardHtml();
   const D=deepSt(), f=D.f, left=Math.max(0,(state.deepReadyAt||0)-now()), x=deepFoe(f);
   const nextT=DEEP_TITLES.find(t=>D.best<t[0]);
-  html+=`<section class="card deep-card"><div class="deep-stats"><div><b class="mono">${f}.</b><span>Következő emelet</span></div><div><b class="mono">${D.best}</b><span>Legmélyebb</span></div><div><b class="mono">${left?fmtTime(left):'Most'}</b><span>Következő lejutás</span></div></div>
+  html+=`<section class="card deep-card"><div class="deep-stats"><div><b class="mono">${f}.</b><span>Következő emelet</span></div><div><b class="mono">${D.best}</b><span>Legmélyebb</span></div><div><b class="mono" id="deepcd" data-r="${left?0:1}">${left?fmtTime(left):'Most'}</b><span>Következő lejutás</span></div></div>
     ${nextT?`<div class="note" style="text-align:center;margin-top:6px">${ic('trophy')}${nextT[0]}. emeletnél: „${nextT[1]}” cím</div>`:''}</section>`;
   html+=`</div><div class="deep-col"><section class="card dung deep ${x.boss?'deep-boss':''}"><div class="dung-next deep-big">${portrait(ENEMY_ART[x.art],'deep-port')}<div><div class="label">${f}. emelet${x.boss?' · főgonosz':''}</div><div class="item-name">${esc(x.name)}</div>
     <div class="item-stats"><span>${x.level}. szint · ${CLASSES[x.cls].name}</span></div></div></div><div class="q-rewards"><span class="rw rw-gold">${ic('coin')}<b>+${fmt(x.gold)}</b> Ft</span><span class="rw rw-xp">${ic('xp')}<b>+${fmt(x.xp)}</b> XP</span>${x.boss?`<span class="rw rw-spec">${ic('box')}<b>Különleges</b> tárgy</span><span class="rw rw-pog">${pogIc()}<b>+1</b></span>`:`<span class="rw rw-item">${ic('box')}<b>${Math.round(FLOOR_DROP*100)}%</b> tárgy</span>`}</div>
@@ -7602,7 +7604,7 @@ async function guestLadder(){ if(guestLadder.busy) return; guestLadder.busy=true
   finally{ guestLadder.busy=false; } }
 async function loadPlayers(){
   if(SB&&!ONLINE.user&&ONLINE.guest&&state) return guestLadder();
-  if(!SB||!ONLINE.user||ONLINE.loadingPlayers) return; ONLINE.loadingPlayers=true;
+  if(!SB||!ONLINE.user||ONLINE.loadingPlayers) return; ONLINE.loadingPlayers=true; const cid0=state&&state.cid;
   try{ const {data:top,error}=await pubSelect(c=>SB.from('characters').select(c).order('rating',{ascending:false}).limit(150)); if(error) throw error;
     top.forEach(p=>{ p._top=1; }); let data=top.concat((ONLINE.more||[]).filter(p=>!top.some(q=>q.id===p.id))); ONLINE.myRank=null;
     const publish=data=>{ ONLINE.all=data.filter(p=>p.data&&p.data.stats&&(!p.suspect||p.user_id===ONLINE.user.id)); { let k=0; ONLINE.all.forEach(p=>{ if(p._top) p.rank=++k; }); } ONLINE.all.forEach(p=>{ p.sex=sexLook({...p.data,cls:p.cls})||'m'; }); ONLINE.players=ONLINE.all.filter(p=>p.user_id!==ONLINE.user.id); const me=data.find(p=>state&&p.id===state.cid); ONLINE.myRating=me?me.rating:1000; ONLINE.playersAt=now(); };
@@ -7620,6 +7622,7 @@ async function loadPlayers(){
     catch(e){ console.warn('rank window',e); }
     const mine=data.find(p=>state&&p.id===state.cid); if(mine&&mine.suspect&&!ONLINE.susNote){ ONLINE.susNote=true; toast('A szerver szokatlan változást észlelt a hősödnél, ezért egyelőre nem jelenik meg a ranglistán és nem harcolhat az arénában. Ha tévedés, szólj a játék gazdájának.'); }
     publish(data);
+    if(!state||state.cid!==cid0){ ONLINE.myRank=null; ONLINE.playersAt=0; }   // közben hőst váltottak: újratöltjük
     if((view==='arena'||view==='ceh')&&!battle) render(); if(view==='rang'&&!battle){ const sig=ONLINE.all.map(p=>[p.id,p.rating,p.level,p.data&&p.data.frame,p.data&&((p.data.guild&&p.data.guild.name)||(p.data.memberOf&&p.data.memberOf.name))].join(':')).join('|')+'#'+ONLINE.total;
       if(!$('#rlist')||!RANG.sig) { RANG.sig=sig; render(); } else if(sig!==RANG.sig){ RANG.sig=sig; const l=$('#rlist'), y=l?l.scrollTop:0, wy=window.scrollY; rangRefresh(); if(l) l.scrollTop=y; window.scrollTo(0,wy); } } }
   catch(e){ ONLINE.playersAt=now(); console.warn(e); } finally{ ONLINE.loadingPlayers=false; }
@@ -8393,6 +8396,8 @@ function tick(force){
   { const xc=$('#xcd'); if(xc){ const xl=Math.max(0,(state.xmasReadyAt||0)-t); xc.textContent=xl?fmtTime(xl):'Most'; if(!xl&&xc.dataset.w!=='0'&&!battle){ xc.dataset.w='0'; } } }
   if(!force && view==='kazamata' && dReady!==lastDungReady && !battle){ lastDungReady=dReady; render(); return; }
   lastDungReady=dReady;
+  { const el=$('#deepcd'); if(el){ const l=Math.max(0,(state.deepReadyAt||0)-t), r=l===0; el.textContent=l?fmtTime(l):'Most';
+    if(!force && r && el.dataset.r!=='1' && !battle){ el.dataset.r='1'; render(); return; } } }
   const gLeft=state.guild?Math.max(0,state.guild.readyAt-t):0, gReady=gLeft===0, gcd=$('#gcd');
   if(gcd) gcd.textContent=gLeft?fmtTime(gLeft):'Most';
   if(!force && view==='ceh' && guildTab==='harc' && gReady!==lastGuildReady && !battle){ lastGuildReady=gReady; render(); return; }
