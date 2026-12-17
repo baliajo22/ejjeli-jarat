@@ -3607,7 +3607,16 @@ function gRoleCls(role){ return role==='Vezető'?'lead':role==='Tiszt'?'off':rol
 function isOfficer(){ if(!state||state.guild||!state.memberOf||!gOnline()) return false; const mg=memberGuild(); return !!(mg&&gOfficers(mg.g).includes(state.cid)); }
 // a céh, amelynek a nevében most cselekszel: vezetőként a sajátod, tisztként a vezetőé
 function gActing(){ if(!state) return null; if(state.guild) return {g:state.guild,leaderCid:state.cid,leaderName:state.name,lad:state.guildLadder||[],lead:true};
-  if(!isOfficer()) return null; const mg=memberGuild(); return {g:mg.g,leaderCid:state.memberOf.leaderCid,leaderName:mg.leader.name,lad:mg.leader.guildLadder||[],lead:false}; }
+  if(!isOfficer()) return null; const mg=memberGuild(); return {g:mg.g,leaderCid:state.memberOf.leaderCid,leaderName:mg.leader.name,lad:leaderLad(state.memberOf.leaderCid,mg.leader),lead:false}; }
+// a vezető céh-ranglétrája: a nyilvános adatokból kimarad (PUB_SKIP), ezért tisztnek / tagnak külön lekérjük (legfeljebb 2 percenként)
+let LLAD={cid:null,lad:null,at:0,busy:false};
+function leaderLad(cid,L){ if(L&&Array.isArray(L.guildLadder)&&L.guildLadder.length) return L.guildLadder;
+  const fresh=LLAD.cid===cid&&now()-LLAD.at<(LLAD.lad?120000:30000); if(!fresh) llFetch(cid);
+  return LLAD.cid===cid&&LLAD.lad?LLAD.lad:[]; }
+async function llFetch(cid){ if(LLAD.busy||typeof SB==='undefined'||!SB||typeof ONLINE==='undefined'||!ONLINE.user) return; LLAD.busy=true; LLAD.cid=cid; LLAD.at=now();
+  try{ const {data,error}=await SB.from('characters').select('gl:data->guildLadder').eq('id',cid).maybeSingle();
+    if(!error&&data&&Array.isArray(data.gl)&&data.gl.length){ const first=!LLAD.lad; LLAD.lad=data.gl; LLAD.at=now(); if(first&&view==='ceh'&&!battle) setTimeout(render,0); } }
+  catch(e){ console.warn('leader ladder',e); } finally{ LLAD.busy=false; } }
 // ha a vezetőd átadta a céhet, kövesd az új vezetőt
 function followMove(){ const mo=state&&state.memberOf; if(!mo) return false; const L=realData(mo.leaderCid), mv=L&&!L.guild&&L.guildMoved; if(!mv||mv.to===state.cid) return false;
   state.memberOf={leaderCid:mv.to,name:mo.name,emblem:mo.emblem,leader:mv.name}; save(); return true; }
@@ -3628,7 +3637,7 @@ function renderMemberGuild(){
   followMove(); const mg=memberGuild(), mo=state.memberOf;
   if(!mg){ const L=realData(mo.leaderCid); if(L&&!L.guild){ state.memberOf=null; save(); setTimeout(()=>toast(`${mo.name} feloszlott, már nem vagy a tagja.`),0); return invitesCard()+renderGuildCreate(); } }
   if(!mg) return `<section class="card stack"><span class="label">${ic('clock')}Csatlakozás folyamatban</span><p class="muted" style="margin:0">Elfogadtad a(z) <b>${esc(mo.name)}</b> meghívását. Amint ${esc(mo.leader||'a vezető')} legközelebb belép, felvesz a tagok közé.</p><button class="btn small" data-act="gleave">Mégsem lépek be</button></section>${chatBox()}`;
-  const {g,leader}=mg, L=leader.guildLadder||[], myI=L.findIndex(e=>e.me), rank=myI+1;
+  const {g,leader}=mg, L=leaderLad(state.memberOf.leaderCid,leader), myI=L.findIndex(e=>e.me), rank=myI+1;
   let html=gHead(g,{member:true,rank,ladLen:L.length,treasury:g.treasury+pendingDonations(),edit:isOfficer()})+(isOfficer()?embCard(g,true):'')+gTabs();
   const off=isOfficer();
   if(guildTab==='fejlesztes') return html+renderGuildUpg(g,true,off);
