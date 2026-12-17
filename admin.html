@@ -55,6 +55,32 @@ th:first-child,td:first-child{text-align:left}
 .msg{max-width:520px;margin:12vh auto;text-align:center}
 .hit{fill:transparent;cursor:default}
 .badge{font-size:11.5px;border-radius:999px;padding:1px 8px;border:1px solid currentColor;margin-left:6px}
+.tabs{display:flex;gap:6px;margin:0 0 14px;border-bottom:1px solid var(--line)}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--text-secondary);font-weight:600}
+.tabs button.on{color:var(--text-primary);border-bottom-color:var(--series-1)}
+.tabs .cnt{display:inline-block;min-width:20px;padding:0 6px;margin-left:6px;border-radius:999px;background:var(--bad);color:#fff;font-size:11.5px;line-height:18px;text-align:center}
+.ib-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:var(--surface-1)}
+.seg button{border:0;border-radius:0;padding:5px 10px;background:none;color:var(--text-secondary)}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--series-1);color:#fff}
+.ib-q{flex:1;min-width:180px;font:inherit;padding:6px 10px;border:1px solid var(--line);border-radius:9px;background:var(--surface-1);color:var(--text-primary)}
+.ib-list{display:flex;flex-direction:column;gap:10px}
+.ib{background:var(--surface-1);border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:12px 14px}
+.ib.st-uj{border-left-color:var(--bad)}.ib.st-folyamatban{border-left-color:var(--warn)}.ib.st-kesz{border-left-color:var(--good);opacity:.72}
+.ib-h{display:flex;flex-wrap:wrap;gap:6px 10px;align-items:center;font-size:12.5px;color:var(--text-secondary)}
+.ib-h b{color:var(--text-primary);font-size:13.5px}
+.pill{border-radius:999px;padding:1px 8px;font-size:11.5px;font-weight:600;border:1px solid currentColor}
+.p-jatek{color:#8957e5}.p-discord{color:#5865f2}.p-email{color:#d1242f}
+.p-hiba{color:var(--bad)}.p-otlet{color:var(--good)}.p-egyeb{color:var(--text-secondary)}
+.ib-b{white-space:pre-wrap;word-break:break-word;margin:8px 0;font-size:14px;line-height:1.5}
+.ib-f{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.ib-f .seg button{font-size:12.5px;padding:4px 9px}
+.ib-f .seg button.s-uj.on{background:var(--bad)}.ib-f .seg button.s-folyamatban.on{background:var(--warn)}.ib-f .seg button.s-kesz.on{background:var(--good)}
+.ib-n{flex:1;min-width:200px;font:inherit;font-size:13px;padding:5px 9px;border:1px solid var(--line);border-radius:8px;background:var(--surface-0);color:var(--text-primary)}
+.ib-n.saved{border-color:var(--good)}
+.ib a{color:var(--series-1)}
+.ib-meta{font-size:12px;color:var(--text-secondary)}
 </style>
 </head>
 <body>
@@ -133,8 +159,12 @@ function render(D){
   const r1=avg('d1'), r7=avg('d7'), r30=avg('d30');
   const F=D.funnel||{};
   const funnel=[['Játékos','jatekos'],['Volt küldetésen','volt_kuldetesen'],['Elérte az 5. szintet','elerte_5_szintet'],['Elérte a 10. szintet','elerte_10_szintet'],['Volt kazamatában','volt_kazamataban'],['Harcolt az arénában','harcolt_arenaban'],['Céhben van','cehben_van'],['Elérte a 30. szintet','elerte_30_szintet'],['Meghívott barátot','hivott_meg_barátot']].map(([l,k])=>({l,v:+F[k]||0}));
+  const nNew=(IB.list||[]).filter(x=>x.allapot==='uj').length;
   app.innerHTML=`
   <div class="top"><div><h1>Irányítópult</h1><div class="sub">Éjjeli Járat · frissítve: ${new Date().toLocaleString('hu-HU')} · minden dátum budapesti idő</div></div><button id="re">Frissítés</button></div>
+  <nav class="tabs"><button data-tab="ov" class="${TAB==='ov'?'on':''}">Áttekintés</button><button data-tab="ib" class="${TAB==='ib'?'on':''}">Beérkezett${nNew?`<span class="cnt">${nNew}</span>`:''}</button></nav>
+  <div id="ib" style="${TAB==='ib'?'':'display:none'}"></div>
+  <div id="ov" style="${TAB==='ov'?'':'display:none'}">
 
   <div class="kpis">
     <div class="kpi"><div class="l">Aktív játékos ma</div><div class="v">${fmt(K.dau)}</div><div class="s">7 nap: ${fmt(K.wau)} · 30 nap: ${fmt(K.mau)}</div></div>
@@ -170,10 +200,46 @@ function render(D){
     <section class="card" style="grid-column:1/-1"><h2>Play-es tesztelők ${D.testers?'<span class="badge">'+D.testers.length+'</span>':''}</h2><p class="note">Akik a Google Play appból is megnyitották a játékot. Egy fiók több hőssel több sornak számít.</p>
       ${!D.testers?'<p class="note">Az admin_testers.sql még nincs lefuttatva.</p>':!D.testers.length?'<p class="note">Még senki nem játszott a Play-es appból.</p>':`<div class="tbl"><table><thead><tr><th>Hős</th><th>Szint</th><th>Fiók</th><th>Először</th><th>Utoljára</th></tr></thead><tbody>${D.testers.map(t=>`<tr><td>${esc(t.name||'')}</td><td>${t.level||''}</td><td>${esc(t.email||'')}</td><td>${new Date(t.elso).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td><td>${new Date(t.utolso).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'})}</td></tr>`).join('')}</tbody></table></div>`}</section>
     <section class="card"><h2>Hősök szint szerint</h2><p class="note">Az összes karakter</p>${hbars(D.levels.map(x=>({l:x.s+'–'+(x.s+9)+'. szint',v:x.n})))}</section>
-  </div>`;
+  </div></div>`;
   $('#re').onclick=load;
+  document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{ TAB=b.dataset.tab; try{ history.replaceState(null,'',TAB==='ib'?'#beerkezett':'#'); }catch(e){}
+    document.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('on',x===b)); $('#ov').style.display=TAB==='ov'?'':'none'; $('#ib').style.display=TAB==='ib'?'':'none'; });
+  renderInbox();
   document.querySelectorAll('[data-done]').forEach(b=>b.onclick=async()=>{ b.disabled=true; const {error}=await SB.rpc('ej_report_done',{rid:+b.dataset.done}); if(error){ alert(error.message); b.disabled=false; return; } b.closest('tr').remove(); });
 }
+
+/* ---------- Beérkezett: hibák és ötletek a játékból, Discordról és e-mailből ---------- */
+let TAB=location.hash==='#beerkezett'?'ib':'ov';
+const IB={list:null,err:null,src:'all',st:'nyitott',q:''};
+const SRC={jatek:'Játék',discord:'Discord',email:'E-mail'}, KND={hiba:'🐞 Hiba',otlet:'💡 Ötlet',egyeb:'💬 Egyéb'}, STN={uj:'Új',folyamatban:'Folyamatban',kesz:'Kész'};
+const when=s=>new Date(s).toLocaleString('hu-HU',{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+const fold=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+function ibItems(){ const q=fold(IB.q); return (IB.list||[]).filter(x=>(IB.src==='all'||x.src===IB.src)&&(IB.st==='all'||(IB.st==='nyitott'?x.allapot!=='kesz':x.allapot===IB.st))&&(!q||fold([x.body,x.author,x.title,x.megj].join(' ')).includes(q))); }
+function ibCard(x){ const key=x.src+':'+x.id;
+  return `<article class="ib st-${x.allapot}" data-k="${key}">
+    <div class="ib-h"><span class="pill p-${x.src}">${SRC[x.src]||x.src}</span>${x.kind?`<span class="pill p-${x.kind}">${KND[x.kind]||esc(x.kind)}</span>`:''}<b>${esc(x.author||'ismeretlen')}</b>${x.level?`<span>${x.level}. szint</span>`:''}<span>${when(x.at)}</span>${x.title?`<span>· ${esc(x.title)}</span>`:''}</div>
+    <div class="ib-b">${esc(x.body||'')}</div>
+    ${x.device||x.build?`<div class="ib-meta">Eszköz: ${esc(x.device||'–')}${x.build?' · verzió: '+esc(x.build):''}</div>`:''}
+    <div class="ib-f"><span class="seg">${['uj','folyamatban','kesz'].map(s=>`<button class="s-${s} ${x.allapot===s?'on':''}" data-set="${s}">${STN[s]}</button>`).join('')}</span>
+      <input class="ib-n" data-note placeholder="Saját megjegyzés…" title="Enterre vagy a mezőből kikattintva mentődik" value="${esc(x.megj||'')}" maxlength="1000">
+      ${x.link?`<a href="${esc(x.link)}" target="_blank" rel="noopener">Megnyitás a Discordon ↗</a>`:''}
+      ${x.src==='email'&&/@/.test(x.author||'')?`<a href="mailto:${esc(x.author)}?subject=${encodeURIComponent('Re: '+(x.title||'Éjjeli Járat'))}">Válasz e-mailben</a>`:''}</div></article>`; }
+function renderInbox(){ const box=$('#ib'); if(!box) return;
+  if(IB.err){ box.innerHTML=`<section class="card"><h2>Beérkezett</h2><p class="note">${/function|schema cache/.test(IB.err)?'A beerkezett.sql még nincs lefuttatva a Supabase-ben.':esc(IB.err)}</p></section>`; return; }
+  if(!IB.list){ box.innerHTML='<p class="note">Betöltés…</p>'; return; }
+  const all=IB.list, cnt=f=>all.filter(f).length, items=ibItems();
+  const segB=(k,opts)=>`<span class="seg">${opts.map(([v,l])=>`<button class="${IB[k]===v?'on':''}" data-f="${k}" data-v="${v}">${l}</button>`).join('')}</span>`;
+  box.innerHTML=`<div class="ib-bar">${segB('st',[['nyitott',`Nyitott (${cnt(x=>x.allapot!=='kesz')})`],['uj',`Új (${cnt(x=>x.allapot==='uj')})`],['folyamatban','Folyamatban'],['kesz','Kész'],['all','Mind']])}
+    ${segB('src',[['all','Minden forrás'],['jatek',`Játék (${cnt(x=>x.src==='jatek')})`],['discord',`Discord (${cnt(x=>x.src==='discord')})`],['email',`E-mail (${cnt(x=>x.src==='email')})`]])}
+    <input class="ib-q" id="ibq" placeholder="Keresés a szövegben, névben, megjegyzésben…" value="${esc(IB.q)}"></div>
+    <div class="ib-list">${items.map(ibCard).join('')||'<p class="note">Nincs ilyen tétel.</p>'}</div>`;
+  box.querySelectorAll('[data-f]').forEach(b=>b.onclick=()=>{ IB[b.dataset.f]=b.dataset.v; renderInbox(); });
+  const q=$('#ibq'); q.oninput=()=>{ IB.q=q.value; const p=q.selectionStart; renderInbox(); const q2=$('#ibq'); q2.focus(); q2.setSelectionRange(p,p); };
+  box.querySelectorAll('.ib').forEach(card=>{ const [src,id]=card.dataset.k.split(':'), x=IB.list.find(y=>y.src===src&&String(y.id)===id), note=card.querySelector('[data-note]');
+    const save=async(st)=>{ const m=note.value.trim(); const {error}=await SB.rpc('ej_inbox_set',{p_src:src,p_id:+id,p_allapot:st,p_megj:m||null}); if(error){ alert(error.message); return false; } x.allapot=st; x.megj=m; return true; };
+    card.querySelectorAll('[data-set]').forEach(b=>b.onclick=async()=>{ if(await save(b.dataset.set)){ renderInbox(); const n=all.filter(y=>y.allapot==='uj').length, t=document.querySelector('[data-tab="ib"]'); if(t) t.innerHTML='Beérkezett'+(n?`<span class="cnt">${n}</span>`:''); } });
+    const saveNote=async()=>{ if((note.value.trim())===(x.megj||'')) return; if(await save(x.allapot)){ note.classList.add('saved'); setTimeout(()=>note.classList.remove('saved'),1200); } };
+    note.onblur=saveNote; note.onkeydown=e=>{ if(e.key==='Enter'){ e.preventDefault(); note.blur(); } }; }); }
 
 const SB=supabase.createClient(window.EJJELI_CONFIG.url,window.EJJELI_CONFIG.anonKey,{auth:{persistSession:true,autoRefreshToken:true,
   storage:(()=>{ try{ return localStorage.getItem('ej-remember')==='0'?sessionStorage:localStorage; }catch(e){ return localStorage; } })()}});
@@ -184,6 +250,7 @@ async function load(){
   const {data,error}=await SB.rpc('ej_admin_dash');
   if(error){ app.innerHTML=`<div class="msg"><h1>Nem elérhető</h1><p class="sub">${/jogosults/.test(error.message)?'Ez a fiók nincs admin jogosultsággal felvéve.':/function|schema cache/.test(error.message)?'Az admin_dash.sql még nincs lefuttatva a Supabase-ben.':esc(error.message)}</p></div>`; return; }
   try{ const t=await SB.rpc('ej_admin_testers'); if(!t.error) data.testers=t.data||[]; }catch(e){}
+  try{ const r=await SB.rpc('ej_inbox_list',{p_limit:300}); IB.err=r.error?r.error.message:null; IB.list=r.error?[]:(r.data||[]); }catch(e){ IB.err=String(e); }
   render(data);
 }
 load();
