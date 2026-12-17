@@ -5968,7 +5968,7 @@ function renderInspect(){
   const cmp=(a,b,fmtv)=>x.me?'':`<small class="${a>b*1.03?'down':a<b*.97?'up':'eq'}">te: ${fmtv?fmtv(b):b}</small>`;
   const slot=k=>{ const it=x.equip[k]; return `<div class="dslot" ${it?`data-tip="ins:${k}"`:''}>${it?itemTile(it):emptyTile(k)}<span class="dslot-l">${SLOT_NAME[k]}</span></div>`; };
   const w=x.equip.fegyver;
-  const verdict=x.me?'':(()=>{ const r=(me.hp*fAvg(me))*(f.real?lvlEdge(me,f):1)/(f.hp*fAvg(f)); return r>1.35?['Könnyű ellenfél','up']:r>1.05?['Neked áll a zászló','up']:r>.8?['Kiegyenlített','eq']:r>.55?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; })();
+  const verdict=x.me?'':verdictOf(fightRatio(me,f,!!f.real));
   const T=insTiles(x);
   $('#overlay-root').innerHTML=`<div class="overlay" data-act="closeinsp"><div class="ins-card ins-wide" role="dialog" aria-label="${esc(x.name)}" data-act="noop">
     <button class="ins-x" data-act="closeinsp" aria-label="Bezárás">×</button>
@@ -8349,7 +8349,20 @@ async function guestUpload(){ const r=readRoster(); let n=0;
 { const _al=afterLogin; afterLogin=async function(){ if(ONLINE.guest&&ONLINE.user){ try{ if(state&&state.guest){ try{ localStorage.setItem(CHAR_PREFIX+state.cid,JSON.stringify(state)); }catch(e){} } await guestUpload(); }catch(e){ console.warn(e); } } ONLINE.saveFlow=false; return _al.apply(this,arguments); }; }
 // gépen: a 3 kihívható hős nagy kártyán, egymás mellett, a statjaikkal (a ranglétra ilyenkor a Ranglétra fülön van)
 function lvlEdge(me,f){ const b=Math.max(-PVP_LVL_CAP,Math.min(PVP_LVL_CAP,(me.level-f.level)*PVP_LVL)); return (1+b)/(1-b); }   // the level advantage in player fights
-function foeVerdict(me,f){ const r=(me.hp*fAvg(me))*lvlEdge(me,f)/(f.hp*fAvg(f)); return r>1.35?['Könnyű ellenfél','up']:r>1.05?['Neked áll a zászló','up']:r>.8?['Kiegyenlített','eq']:r>.55?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; }
+// erőbecslés: körönként várható sebzés mindkét irányban (kitérés, pajzs, páncél, fő-stat védelem a plafonnal, krit, dupla ütés, szint),
+// és hogy ki hány kör alatt végezne a másikkal. A harc ugyanezekkel a szabályokkal megy (strike), csak itt átlagolunk.
+function expRound(att,def,real){ const ac=CLASSES[att.cls], dc=CLASSES[def.cls], mag=att.cls==='magus', af=att.fx||{}, df=def.fx||{}, pierce=af.pierce||0;
+  const dodge=mag?0:Math.min(FX_CAP.dodge,(dc.dodge||0)+(df.dodge||0)), block=mag?0:Math.min(FX_CAP.block,(dc.block||0)+(df.block||0));
+  let hit=((att.wMin+att.wMax)/2+att.stats[ac.main]*STAT_DMG)*ac.dmg*(1-resist(def.stats[ac.main]||0,def.level)*(1-pierce))*(1+(af.dmg||0));
+  if(!mag) hit*=1-armorRed(def)*(1-pierce);
+  hit*=1+critChance(att)*(1+(af.critx||0));
+  if(real) hit*=1+Math.max(-PVP_LVL_CAP,Math.min(PVP_LVL_CAP,(att.level-def.level)*PVP_LVL));
+  const hits=(ac.hits||1)+(af.extra||0), landFirst=(1-MISS*(mag?0:1))*(1-dodge)*(1-block), landNext=(1-MISS*(mag?0:1))*(1-dodge);
+  return hit*(landFirst+Math.max(0,hits-1)*landNext)*(1+(af.leech||0)); }
+function fightRatio(me,f,real){ const a=expRound(me,f,real), b=expRound(f,me,real); if(!(a>0)||!(b>0)) return 1;
+  return (me.hp/b)/(f.hp/a); }   // >1: te bírod tovább
+function verdictOf(r){ return r>1.5?['Könnyű ellenfél','up']:r>1.12?['Neked áll a zászló','up']:r>.89?['Kiegyenlített','eq']:r>.66?['Erősebb nálad','down']:['Sokkal erősebb nálad','down']; }
+function foeVerdict(me,f){ return verdictOf(fightRatio(me,f,!!f.real)); }
 function arenaFoesBig(P,foes,left,myI){ const me=playerFighter();
   const cmp=(a,b,fv)=>`<small class="${a>b*1.03?'down':a<b*.97?'up':'eq'}">te: ${fv?fv(b):b}</small>`, sc=(a,b)=>'st-'+(a>b*1.03?'down':a<b*.97?'up':'eq');
   const cards=foes.map(i=>{ const x=P[i], p0=ONLINE.players.find(q=>q.id===x.pduel); if(!p0||!p0.data) return ''; const f=heroFighter(p0.data), c=CLASSES[x.cls]||{}, v=foeVerdict(me,f);
