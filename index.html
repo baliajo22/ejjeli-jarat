@@ -1992,7 +1992,7 @@ html[lang=en] .logo::after{content:"Budapest";display:block;margin-top:8px;font-
 .pt-side span{display:flex;align-items:center;gap:3px}.pt-side .ic{width:11px;height:11px}
 .pt-track{position:relative;display:flex;gap:4px;isolation:isolate;overflow-x:auto;overflow-y:hidden;padding:8px 6px 12px;scroll-behavior:smooth;scrollbar-width:thin;flex:1;min-width:0;-webkit-overflow-scrolling:touch}
 .pt-lab{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--muted);margin:2px 4px 0}.pt-lab.prem{color:#b99bff;margin:0 4px 6px}.pt-lab .ic{width:11px;height:11px;vertical-align:-1px}
-.pt-col::before{content:'';position:absolute;left:0;right:-4px;top:50%;height:6px;margin-top:-3px;background:rgba(255,255,255,.1);z-index:-1}.pt-col:first-child::before{left:50%}.pt-col.lit::before{background:linear-gradient(90deg,#b3121f,#ff4b3a);box-shadow:0 0 8px rgba(255,70,50,.5)}
+.pt-col::before{content:'';position:absolute;left:50%;right:calc(-50% - 4px);top:50%;height:6px;margin-top:-3px;background:rgba(255,255,255,.1);z-index:-1}.pt-col.lit::before{background:linear-gradient(90deg,#b3121f,#ff4b3a);box-shadow:0 0 8px rgba(255,70,50,.5)}.pt-col.part::before{background:linear-gradient(90deg,#b3121f,#ff4b3a calc(var(--p)*1%),rgba(255,255,255,.1) calc(var(--p)*1%))}
 .pt-rail{display:none;position:absolute;left:40px;right:110px;top:50%;height:6px;margin-top:-5px;border-radius:3px;background:rgba(255,255,255,.1);z-index:0}
 .pt-rail i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#b3121f,#ff4b3a);box-shadow:0 0 8px rgba(255,70,50,.5)}
 .pt-col{position:relative;z-index:1;flex:none;width:74px;display:grid;grid-template-rows:96px 34px 96px;justify-items:center;align-items:center}
@@ -4714,7 +4714,7 @@ const imgArt=k=>`<image href="boss/${k.slice(4)}.webp" x="1" y="2" width="62" he
 DUNGEONS.forEach(d=>{ if(!d.tmpArt||!ART_READY.includes(d.id)) return; d.art=d.art.map((x,i)=>i<9||BOSS_READY.includes(d.id)?`img_${d.id}_${i}`:x); d.art.forEach(k=>k.startsWith('img_'+d.id+'_')&&(ENEMY_ART[k]=imgArt(k))); });
 DUNGEONS.forEach(d=>{ if(d.tmpArt) return; const h=d.id.startsWith('h_'); d.art=d.art.map((x,i)=>h||i<9?`img_${d.id}_${i}`:x); d.art.forEach(k=>k.startsWith('img_')&&(ENEMY_ART[k]=`<image href="boss/${k.slice(4)}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`)); });   // hajnali kazamaták: saját festett képek
 BOSS_FILES.forEach(k=>ENEMY_ART['boss_'+k]=`<image href="boss/${k}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
-DUNGEONS.forEach(d=>{ if(d.tmpArt) ENEMY_ART['boss_'+d.id]=ENEMY_ART[d.art[9]]; });
+DUNGEONS.forEach(d=>{ if(d.tmpArt||d.id.startsWith('h_')) ENEMY_ART['boss_'+d.id]=ENEMY_ART[d.art[9]]; });
 DEEP_B.forEach((_,i)=>ENEMY_ART['deep_'+i]=`<image href="mely/d${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 DEEP_BOSS.forEach((_,i)=>ENEMY_ART['deepb_'+i]=`<image href="mely/b${i}.webp" x="1" y="2" width="62" height="62" preserveAspectRatio="xMidYMid meet"/>`);
 const DEEP_TITLES=[[25,'Mélységjáró'],[50,'A Sötét Bányász'],[100,'A Mélység Ura'],[200,'Akinek nincs feneke']];
@@ -5395,7 +5395,7 @@ function openPass(keep){ if(!state||!passOn()) return; const oc=keep&&$('.pass-c
   const mo=PASS_MONTHS[(+P.m.split('-')[1]||1)-1], cl=passClaimable();
   const bub=(i,prem)=>{ const r=passRw((prem?PASS_PREMR:PASS_FREE)[i]), got=(prem?P.cp:P.cf).includes(i), can=passCan(P,i,prem), lock=prem&&!P.prem;
     return `<button class="pb ${prem?'prem':'free'} ${passBig(r)?'big':''} ${got?'got':can?'can':''} ${lock?'lock':''}" data-act="passpop" data-i="${i}" data-p="${prem?1:0}" title="${esc(passRwTxt(r))}"><span class="pb-in">${passRwArt(r)}</span><span class="pb-l">${passRwShort(r)}</span>${got?'<i class="pb-ok">✓</i>':lock?'<i class="pb-lk">'+ic('lock')+'</i>':''}</button>`; };
-  const cols=PASS_STOP.map((n,i)=>`<div class="pt-col ${i<s-1?'lit':''} ${i<s?'done':''} ${i===s?'next':''}">${bub(i,false)}<div class="pt-node" title="${esc(n)}"><b>${i+1}</b></div>${bub(i,true)}</div>`).join('');
+  const cols=PASS_STOP.map((n,i)=>`<div class="pt-col ${i<s-1?'lit':''} ${i===s-1&&s<PASS.stops?'part':''} ${i<s?'done':''} ${i===s?'next':''}" style="--p:${i===s-1?Math.round(100*inStep/need):0}">${bub(i,false)}<div class="pt-node" title="${esc(n)}"><b>${i+1}</b></div>${bub(i,true)}</div>`).join('');
   $('#overlay-root').innerHTML=`<div class="overlay" data-act="closemg"><div class="mg-card pass-card${oc?' no-anim':''}" data-act="noop" role="dialog" aria-label="Éjszakai bérlet">
     <button class="ins-x" data-act="closemg" aria-label="Bezárás">×</button>
     <div class="pass-ticket"><img class="pass-tk-stone" src="ic/mat_ejfelko.webp" alt="" aria-hidden="true"><img class="pass-tk-stone s2" src="ic/mat_ejfelko.webp" alt="" aria-hidden="true"><div><span class="label">${ic('moon')}Éjszakai bérlet</span><h2>${esc(passName())}</h2><div class="note">${passRange()} · még ${passDaysLeft()} napig érvényes · ${P.prem?'<b class="pass-pr">PRÉMIUM</b>':'ingyenes sáv'}</div></div><div class="pass-big mono">${s}<small>/${PASS.stops}</small></div></div>
