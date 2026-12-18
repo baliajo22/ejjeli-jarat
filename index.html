@@ -3814,12 +3814,12 @@ function derive(equip){
 function tipRow(icon,label,val,d){ const c=!d?'eq':d>0?'up':'down'; return `<div class="tip-row">${icon}<span>${label}</span><b>${val}</b><span class="d ${c}">${d?sgn(d):'='}</span></div>`; }
 function effRow(icon,label,a,b,d){ const c=Math.abs(d)<1e-9?'eq':d>0?'up':'down'; return `<div class="tip-row">${icon}<span>${label}</span><b>${a}</b><span class="d ${c}">${a===b?'=':'→ '+b}</span></div>`; }
 function tipHead(it){ return `<div class="tip-head">${itemTile(it)}<div><div class="item-name ${rarCls(it)}">${esc(it.name)}</div><div class="note">${rarName(it)} · ${SLOT_NAME[it.slot]} · ${it.lvl}. szint</div></div></div>`; }
-function tipStats(it){
+function tipStats(it,eq){
   const r=(icon,label,val)=>`<div class="tip-row">${icon}<span>${label}</span><b>${val}</b></div>`; let o='';
   if(it.slot==='fegyver') o+=r(ic('sword','ic-crit'),'Sebzés',`${it.min}–${it.max}`);
   if(it.armor) o+=r(ic('shield','ic-armor'),'Páncél',it.armor);
   STATS.forEach(([k,n])=>{ if(it.bonus[k]) o+=r(ic(k,'ic-'+k),n,'+'+it.bonus[k]); });
-  if(it.ejf&&typeof ejfSetTip==='function') o+=ejfSetTip();
+  if(it.ejf&&typeof ejfSetTip==='function') o+=ejfSetTip(eq);
   return o||'<div class="note">Nincs extra bónusza.</div>';
 }
 function tipHtml(it,src){
@@ -5349,7 +5349,7 @@ function ejfMoveHtml(){ const own=ejfOwned(); if(!own.length) return ''; const s
     <div class="ejf-step"><b>1. Melyik Éjfél-tárgyadat?</b></div><div class="ejf-cands">${own.map(it=>tile(it,'ejfmv',src&&src.id===it.id)).join('')}</div>
     ${src?`<div class="ejf-step"><b>2. Melyik tárgyra kerüljön?</b> <span class="note">(${esc(SLOT_NAME[src.slot])})</span></div><div class="ejf-cands">${tg.length?tg.map(it=>tile(it,'ejfmt',dst&&dst.id===it.id)).join(''):'<p class="note">Nincs másik ilyen tárgyad. Szerezz egyet, és gyere vissza.</p>'}</div>`:''}
     ${src&&dst?`<button class="ejf-btn" data-act="ejfmove" ${state.gold<c?'disabled':''}>${pic('mat_ejfelko')}Átültetem · ${fmt(c)} Ft</button>`:''}</div>`; }
-function ejfSetTip(){ const n=ejfCount(state.equip); return `<div class="tip-set"><div class="tip-set-h">${pic('mat_ejfelko')}Éjfél-szett <b>${n}/9</b></div>${EJF_TIERS.map(([c,t])=>`<div class="tip-set-r ${n>=c?'on':''}"><i>${c}</i><span>${t}</span></div>`).join('')}</div>`; }
+function ejfSetTip(eq){ const n=ejfCount(eq||state.equip); return `<div class="tip-set"><div class="tip-set-h">${pic('mat_ejfelko')}Éjfél-szett <b>${n}/9</b></div>${EJF_TIERS.map(([c,t])=>`<div class="tip-set-r ${n>=c?'on':''}"><i>${c}</i><span>${t}</span></div>`).join('')}</div>`; }
 // 5 szilánk → 1 Éjfélkő, animációval
 function ejfForge(){ if((state.ejks||0)<EJKS_N) return; state.ejks-=EJKS_N; state.ejko=(state.ejko||0)+1; save(); render(); sfx('special');
   const sh=Array.from({length:EJKS_N},(_,i)=>{ const a=-90+i*360/EJKS_N; return `<img class="ff-sh" src="ic/mat_ejfszilank.webp" alt="" style="--a:${a}deg;--d:${i*.08}s">`; }).join('');
@@ -6018,7 +6018,7 @@ function insTiles(x){ const st=x.st; if(!st) return x.skills?insSkills(x):'';
 function insSkills(x){ return `<div class="ins-skills"><div class="label">${ic('xp')}${HT('Képességek','Skills')} · ${(x.skills||[]).length}</div>${(x.skills||[]).length?`<div class="ins-sk">${x.skills.map(k=>`<span class="ins-skc"><b>${esc(k.n)}</b><small>${fxList(k.fx)}</small></span>`).join('')}</div>`:`<p class="note" style="margin:4px 0 0">${HT('Még nem választott képességet.','No skills chosen yet.')}</p>`}</div>`; }
 function insTipHtml(it){
   const mine=state.equip[it.slot];
-  return `<div class="tip-cols"><div class="tip-card"><div class="tip-tag">Nála</div>${tipHead(it)}<div class="tip-list">${tipStats(it)}</div></div>
+  return `<div class="tip-cols"><div class="tip-card"><div class="tip-tag">Nála</div>${tipHead(it)}<div class="tip-list">${tipStats(it,INSPECT&&INSPECT.equip)}</div></div>
     <div class="tip-card worn"><div class="tip-tag">Rajtad</div>${mine?`${tipHead(mine)}<div class="tip-list">${tipStats(mine)}</div>`:'<div class="note" style="margin-top:6px">Ez a hely nálad üres.</div>'}</div></div>`;
 }
 
