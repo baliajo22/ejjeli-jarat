@@ -2583,6 +2583,7 @@ main.wrap:has(>.mon-sec){column-count:1!important;max-width:1640px!important}
 .ach-ti{color:#ffd75e;background:rgba(242,194,48,.12)}
 .ach-ttl{margin-top:6px;font-size:12px}
 
+.pog-don-note{margin:6px 0 0;color:var(--sodium)}.pog-don-note .ic{width:14px;height:14px;vertical-align:-2px;margin-right:4px}
 .don-in{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;align-items:center}
 .don-in input{flex:1 1 120px;min-width:0;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:rgba(0,0,0,.25);color:inherit;font:inherit;font-weight:700}
 
@@ -6526,12 +6527,17 @@ function disbandGuild(){ const g=state.guild; if(!g) return; const nm=g.name;
   if(typeof onDisbandReal==='function') onDisbandReal();
   state.guild=null; guildTab='tagok'; save(); $('#overlay-root').innerHTML=''; render(); toast(`${nm} feloszlott.`); }
 const GDON_MAX=100000;   // egyszerre legfeljebb ennyi (az adatbázis is ennyit enged)
+/* pogácsát a tagok csak a 30. szinttől és 3 nap céhtagság után fizethetnek be (a szerver is ellenőrzi) */
+const POG_DON_LVL=30, POG_DON_DAYS=3;
+function pogDonBlock(){ if(!state||!state.memberOf) return ''; if(state.level<POG_DON_LVL) return `Pogácsát a ${POG_DON_LVL}. szinttől fizethetsz be a céhbe.`;
+  const L=realData(state.memberOf.leaderCid), m=L&&L.guild&&(L.guild.members||[]).find(x=>x.real&&x.cid===state.cid), left=m&&m.since?m.since+POG_DON_DAYS*864e5-now():0;
+  return left>0?`Pogácsát ${POG_DON_DAYS} nap céhtagság után fizethetsz be. Még ${Math.floor(left/864e5)?Math.floor(left/864e5)+' nap ':''}${Math.max(1,Math.ceil((left%864e5)/36e5))} óra.`:''; }
 function renderGuildUpg(g=state.guild,ro=false,off=false){
-  const act=ro?'gdonatem':'gdonate', ft=g.treasury+pendingDonations('ft'), pg=(g.pog||0)+pendingDonations('pog');
+  const act=ro?'gdonatem':'gdonate', ft=g.treasury+pendingDonations('ft'), pg=(g.pog||0)+pendingDonations('pog'), pb=ro?pogDonBlock():'';
   let html=`<section class="card"><div class="label">${ic('coin')}Közös kassza</div><div class="kassza"><span class="mono">${fmt(ft)} Ft</span><span class="mono">${pg} ${pogIc()}</span></div>
-    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${[50,200,1000].map(a=>`<button class="btn small" data-act="${act}" data-a="${a}" ${state.gold<a?'disabled':''}>+${fmt(a)} Ft</button>`).join('')}${[1,5].map(a=>`<button class="btn small pog-btn" data-act="${act}" data-cur="pog" data-a="${a}" ${(state.pog||0)<a?'disabled':''}>+${a} ${pogIc()}</button>`).join('')}</div>
-    <div class="don-in"><input id="gdonin" type="number" min="1" max="${GDON_MAX}" step="1" inputmode="numeric" placeholder="Saját összeg" aria-label="Befizetendő összeg"><button class="btn small primary" data-act="gdonx" data-cur="ft" data-m="${ro?1:0}">Ft befizetése</button><button class="btn small pog-btn" data-act="gdonx" data-cur="pog" data-m="${ro?1:0}">${pogIc()} befizetése</button></div>
-    <p class="note" style="margin:6px 0 0">Forintot és pogácsát is befizethet bárki a céhből. A fejlesztések a kasszából fizetődnek, a 10. szinttől pogácsa is kell hozzájuk. A fejlesztések a céh minden tagjának szólnak.</p>${contribList(g)}</section><section class="card">`;
+    <div class="row" style="gap:6px;flex-wrap:wrap;margin-top:8px">${[50,200,1000].map(a=>`<button class="btn small" data-act="${act}" data-a="${a}" ${state.gold<a?'disabled':''}>+${fmt(a)} Ft</button>`).join('')}${[1,5].map(a=>`<button class="btn small pog-btn" data-act="${act}" data-cur="pog" data-a="${a}" ${(state.pog||0)<a||pb?'disabled':''}>+${a} ${pogIc()}</button>`).join('')}</div>
+    <div class="don-in"><input id="gdonin" type="number" min="1" max="${GDON_MAX}" step="1" inputmode="numeric" placeholder="Saját összeg" aria-label="Befizetendő összeg"><button class="btn small primary" data-act="gdonx" data-cur="ft" data-m="${ro?1:0}">Ft befizetése</button><button class="btn small pog-btn" data-act="gdonx" data-cur="pog" data-m="${ro?1:0}" ${pb?'disabled':''}>${pogIc()} befizetése</button></div>
+    ${pb?`<p class="note pog-don-note">${ic('lock')}${pb}</p>`:''}<p class="note" style="margin:6px 0 0">Forintot bárki befizethet a céhből, pogácsát a ${POG_DON_LVL}. szinttől, legalább ${POG_DON_DAYS} nap céhtagság után. A fejlesztések a kasszából fizetődnek, a 10. szinttől pogácsa is kell hozzájuk. A fejlesztések a céh minden tagjának szólnak.</p>${contribList(g)}</section><section class="card">`;
   for(const u of GUILD_UPG){
     const l=g.upg[u.id]||0, c=upgCost(l), pg=upgPog(l), price=`${fmt(c)} Ft${pg?` + ${pg} ${pogIc()}`:''}`, tens=l%10;
     const mx=upgMaxed(u.id,l);
@@ -7510,10 +7516,10 @@ document.addEventListener('click',e=>{
       if(!(v>0)) { toast('Írd be, mennyit szeretnél befizetni.'); if(inp) inp.focus(); return; }
       if(v>GDON_MAX){ v=GDON_MAX; toast(`Egyszerre legfeljebb ${fmt(GDON_MAX)} ${cur==='pog'?'pogácsa':'Ft'} fizethető be.`); }
       if(v>have) return toast(cur==='pog'?'Nincs ennyi pogácsád.':'Nincs ennyi forintod.');
-      if(el.dataset.m==='1') donateToGuild(v,cur);
+      if(el.dataset.m==='1'){ const pb=cur==='pog'&&pogDonBlock(); if(pb) return toast(pb); donateToGuild(v,cur); }
       else if(state.guild){ if(cur==='pog') state.pog-=v; else { state.gold-=v; track('donate',v); } giveLocal(state.guild,state.name,v,cur); save(); render(); sfx('coins'); toast(cur==='pog'?`+${v} pogácsa a céh kasszájába.`:`+${fmt(v)} Ft a céh kasszájába.`); }
     } return;
-    case 'gdonatem': donateToGuild(+el.dataset.a,el.dataset.cur||'ft'); break;
+    case 'gdonatem': { const cur=el.dataset.cur||'ft', pb=cur==='pog'&&pogDonBlock(); if(pb) return toast(pb); donateToGuild(+el.dataset.a,cur); } break;
     case 'gupg': { const g=state.guild, u=GUILD_UPG.find(x=>x.id===id), l=g.upg[id]||0, c=upgCost(l), pg=upgPog(l); if(!u||g.treasury<c||upgMaxed(id,l)) return; if((g.pog||0)<pg){ toast(`Ehhez ${pg} pogácsa kell a céh kasszájában.`); return; }
       g.treasury-=c; g.pog=(g.pog||0)-pg; g.upg[id]=l+1; save(); render(); toast(`${u.name}: ${l+1}. szint (${u.fx(l+1)}).`); } break;
     case 'myexport': exportMyData(); return;
@@ -7847,7 +7853,7 @@ function pendingDonations(cur='ft'){ const ch=state&&guildChannel(); if(!ch) ret
 async function donateToGuild(a,cur='ft'){ const mo=state.memberOf, L=(ONLINE.all||[]).find(p=>p.id===(mo&&mo.leaderCid)); if(!mo||!L||GI.donBusy||(cur==='pog'?(state.pog||0)<a:state.gold<a)) return; GI.donBusy=true;
   try{ await flushCloud();
     const {data,error}=await SB.from('guild_donations').insert({from_char:state.cid,from_user:ONLINE.user.id,from_name:state.name,leader_char:mo.leaderCid,leader_user:L.user_id,amount:a,currency:cur}).select('*');
-    if(error){ console.warn(error); return toast(/relation|does not exist|schema cache|guild_donations/i.test(error.message||'')?'A befizetéshez frissíteni kell az adatbázist (guild_donations tábla).':srvMsg(error,'Nem sikerült befizetni, próbáld újra.')); }
+    if(error){ console.warn(error); if(cur==='pog'&&/row-level security|policy/i.test(error.message||'')) return toast(`Pogácsát a ${POG_DON_LVL}. szinttől, legalább ${POG_DON_DAYS} nap céhtagság után fizethetsz be.`); return toast(/relation|does not exist|schema cache|guild_donations/i.test(error.message||'')?'A befizetéshez frissíteni kell az adatbázist (guild_donations tábla).':srvMsg(error,'Nem sikerült befizetni, próbáld újra.')); }
     if(cur==='pog') state.pog-=a; else { state.gold-=a; track('donate',a); }   // a napi „Fizess be a céhbe” feladat a tagoknál is számoljon
     if(data&&data.length) GDON.rows=(GDON.rows||[]).concat(data); else GI.myDon.push({leader_char:mo.leaderCid,from_char:state.cid,from_name:state.name,amount:a,currency:cur,local:true}); GDON.at=now(); save(); render(); sfx('coins'); toast(cur==='pog'?`+${a} pogácsa a céh kasszájába. Köszi!`:`+${fmt(a)} Ft a céh kasszájába. Köszi!`);
   } finally{ GI.donBusy=false; } }
