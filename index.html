@@ -7638,10 +7638,13 @@ function newerThan(a,b){ // true if save a went further than save b: level, then
   if((a.level||0)!==(b.level||0)) return (a.level||0)>(b.level||0);
   if((a.xp||0)!==(b.xp||0)) return (a.xp||0)>(b.xp||0);
   return (a.rev||0)>(b.rev||0); }
-async function serverMeta(cid){ let {data,error}=await SB.from('characters').select('id,lv:data->level,xp:data->xp,rev:data->rev').eq('id',cid); if(error){ console.warn('meta select',error); ({data,error}=await SB.from('characters').select('id,data').eq('id',cid)); } if(error) throw error; const r=data&&data[0]; if(!r) return null;
-  const d=r.data||{}; return {cid:r.id,level:+(r.lv??d.level)||0,xp:+(r.xp??d.xp)||0,rev:+(r.rev??d.rev)||0}; }
+async function serverMeta(cid){ let {data,error}=await SB.from('characters').select('id,lv:data->level,xp:data->xp,rev:data->rev,sn:data->season').eq('id',cid); if(error){ console.warn('meta select',error); ({data,error}=await SB.from('characters').select('id,data').eq('id',cid)); } if(error) throw error; const r=data&&data[0]; if(!r) return null;
+  const d=r.data||{}; return {cid:r.id,level:+(r.lv??d.level)||0,xp:+(r.xp??d.xp)||0,rev:+(r.rev??d.rev)||0,season:+(r.sn??d.season)||0}; }   // season kell: nélküle a newerThan sosem látta újabbnak a szervert
+// a szint és az XP sosem csökken: ha a szerveren több van, azt soha nem írjuk felül egy régebbi állással
+function behindServer(sv,st){ if(!sv||!st||((sv.season||0)>=2)!==((st.season||0)>=2)) return false; return (sv.level||0)>(st.level||0)||((sv.level||0)===(st.level||0)&&(sv.xp||0)>(st.xp||0)); }
 async function serverCopy(cid){ const {data,error}=await SB.from('characters').select('id,data').eq('id',cid); if(error) throw error; return data&&data[0]?{...(data[0].data||{}),cid:data[0].id}:null; }
 function adoptServer(sv,why){ // replace the hero in memory with the server copy
+  if(cloudPending&&cloudPending.cid===sv.cid){ clearTimeout(cloudTimer); cloudTimer=null; cloudPending=null; }   // a régi állás függőben lévő feltöltése már nem mehet ki
   try{ localStorage.setItem(CHAR_PREFIX+sv.cid, JSON.stringify(sv)); }catch(e){}
   SYNC[sv.cid]=sv.rev||0;
   if(state&&state.cid===sv.cid){ state=migrate(sv); syncLadder(); battle=null; $('#overlay-root').innerHTML=''; render(); }
@@ -7650,7 +7653,7 @@ async function pushChar(st){ if(!SB||!ONLINE.user||!st) return; const snap=JSON.
   const fields={name:String(snap.name||'Hős').slice(0,24),cls:snap.cls,level:snap.level,data:snap,updated_at:new Date().toISOString()};
   try{
     const sv=await serverMeta(snap.cid);
-    if(sv&&newerThan(sv,snap)&&(sv.rev||0)!==(SYNC[snap.cid]||0)){ const full=await serverCopy(snap.cid); if(full) adoptServer(full); return; }   // someone else went further: don't overwrite
+    if(sv&&(behindServer(sv,snap)||(newerThan(sv,snap)&&(sv.rev||0)!==(SYNC[snap.cid]||0)))){ const full=await serverCopy(snap.cid); if(full&&!(state&&state.cid===full.cid&&newerThan(state,full))) adoptServer(full); return; }   // someone else went further: don't overwrite
     if(sv){ const up=await SB.from('characters').update(fields).eq('id',snap.cid).select('id'); if(up.error){ if(/EJ_RETIRED/.test(up.error.message||'')){ const full=await serverCopy(snap.cid); if(full) adoptServer(full,'Elindult az új szerver! A hősöd az 1. szintről folytatja.'); return; } if(await nameClash(up.error,snap)) return; throw up.error; } }
     else { const ins=await SB.from('characters').insert({...fields,id:snap.cid,user_id:ONLINE.user.id}); if(ins.error){ if(/EJ_RETIRED/.test(ins.error.message||'')){ retiredHero(snap.cid); return; } if(await nameClash(ins.error,snap,true)) return; throw ins.error; } refRegister(snap.cid); setTimeout(giftClaim,1500); }
     SYNC[snap.cid]=snap.rev||0; ONLINE.saveErr=false;
@@ -7659,7 +7662,7 @@ function flushCloud(){ if(cloudTimer){ clearTimeout(cloudTimer); cloudTimer=null
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushCloud(); else checkRemote(); });
 window.addEventListener('focus',()=>checkRemote());
 let lastRemoteCheck=0;
-async function checkRemote(){ if(!SB||!ONLINE.user||!state||now()-lastRemoteCheck<15000) return; lastRemoteCheck=now(); try{ const sv=await serverMeta(state.cid); if(sv&&newerThan(sv,state)&&(sv.rev||0)!==(SYNC[state.cid]||0)){ const full=await serverCopy(state.cid); if(full) adoptServer(full); } }catch(e){} }
+async function checkRemote(){ if(!SB||!ONLINE.user||!state||now()-lastRemoteCheck<15000) return; lastRemoteCheck=now(); try{ const sv=await serverMeta(state.cid); if(sv&&(behindServer(sv,state)||(newerThan(sv,state)&&(sv.rev||0)!==(SYNC[state.cid]||0)))){ const full=await serverCopy(state.cid); if(full) adoptServer(full); } }catch(e){} }
 setInterval(()=>{ if(document.visibilityState==='visible') checkRemote(); },60000);
 window.addEventListener('pagehide',()=>flushCloud());
 async function pullRoster(){
