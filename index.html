@@ -6987,6 +6987,8 @@ function showDawn(){
 function doFight(){
   const q=state.active.q, me=playerFighter(), foe=genFighter(q.enemy, state.level, q.mult); foe.art=ENEMY_ART[q.enemy]; BATTLE_BG='q:'+q.title;
   const res=simulate(me,foe); let rw='';
+  // a kávé és a Holdfény-kávé számlálója csak befejezett küldetésnél lép (visszavonással ne lehessen kijátszani)
+  if(state.active.cnt){ track('coffee',state.active.cost); if(state.active.hk) state.ejfQ=(state.ejfQ||0)+1; }
   track('quest',1); track('quest_dist',1,q.district); if(res.win){ monKill(q.enemy); track('quest_win',1); if(q.diff===2) track('quest_hard',1); if(q.diff===0) track('quest_easy',1); }
   if(res.win){
     const fr=Math.min(1,state.active.frac||1), qg=Math.round(q.gold*goldMult()*petGold()*fr), qx=Math.round(q.xp*xpMult()*petXp()*homeXpq()*fr); petStat().q=(petStat().q||0)+1;
@@ -7477,8 +7479,8 @@ document.addEventListener('click',e=>{
       if(selQuest) requestAnimationFrame(()=>{ const g=document.querySelector('.quest.sel .quest-go'); if(!g) return; const r=g.getBoundingClientRect(), bar=(document.querySelector('.tabs')?.offsetHeight||70)+12;
         if(r.bottom>innerHeight-bar) window.scrollBy({top:r.bottom-(innerHeight-bar),behavior:RM?'auto':'smooth'}); }); } break;
     case 'workstart': case 'workclaim': case 'workquit': workAct(a,el); break;
-    case 'quest': { const q=state.quests.find(x=>x.id===id); if(!q||state.active) return; if(state.work){ toast('Műszakban vagy. Előbb fejezd be, utána vállalhatsz küldetést.'); return; } const hk=ejfCount(state.equip)>=3, free=hk&&((state.ejfQ||0)+1)%5===0, f=free?1:qFrac(q); if(f<=0) return; const c=free?0:f<1?state.energy:qCost(q), d=Math.max(5,Math.round(effDur(q)*f)); if(hk) state.ejfQ=(state.ejfQ||0)+1; if(free) setTimeout(()=>toast('Holdfény-kávé: ez a küldetés nem fogyasztott kávét!'),400); state.energy-=c; track('coffee',c); state.active={q, dur:d, cost:c, frac:f, endsAt:now()+d*1000}; save(); render(); window.scrollTo(0,0); } break;
-    case 'cancel': state.energy+=(state.active.cost||state.active.q.cost); state.active=null; save(); render(); break;
+    case 'quest': { const q=state.quests.find(x=>x.id===id); if(!q||state.active) return; if(state.work){ toast('Műszakban vagy. Előbb fejezd be, utána vállalhatsz küldetést.'); return; } const hk=ejfCount(state.equip)>=3, free=hk&&((state.ejfQ||0)+1)%5===0, f=free?1:qFrac(q); if(f<=0) return; const c=free?0:f<1?state.energy:qCost(q), d=Math.max(5,Math.round(effDur(q)*f)); if(free) setTimeout(()=>toast('Holdfény-kávé: ez a küldetés nem fogyasztott kávét!'),400); state.energy-=c; state.active={q, dur:d, cost:c, frac:f, hk:hk?1:0, cnt:1, endsAt:now()+d*1000}; save(); render(); window.scrollTo(0,0); } break;
+    case 'cancel': if(!state.active) return; state.energy+=(state.active.cost??state.active.q.cost); state.active=null; save(); render(); break;
     case 'fight': if(state.active&&state.active.endsAt<=now()) doFight(); break;
     case 'skip': endBattle(); break;
     case 'closebattle': closeBattle(); break;
