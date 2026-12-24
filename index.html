@@ -2374,7 +2374,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .kz-ch b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kz-ch small{display:block;font-size:11px;opacity:.75}.kz-ch>div{min-width:0;max-width:100%}.kz-ch b{display:block}
 .kz-main{display:grid;gap:16px;align-items:start}
 .kz-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:repeating-radial-gradient(ellipse 90% 60% at 30% 78%,transparent 0 34px,color-mix(in srgb,var(--c) 8%,transparent) 34px 36px),linear-gradient(180deg,var(--d1),var(--d2));padding-bottom:14px}
-.kz-bg{position:absolute;inset:0 0 auto;height:min(100%,470px);z-index:-2;background-size:cover;background-position:60% 0;-webkit-mask-image:linear-gradient(#000 45%,transparent);mask-image:linear-gradient(#000 45%,transparent)}
+.kz-bg{position:absolute;inset:0 0 auto;height:min(100%,470px);z-index:-2;background-size:cover;background-position:50% 0;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
 .kz-stage::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,7,18,.62),rgba(6,7,18,.12) 130px,rgba(6,7,18,.45) 340px,transparent 520px);pointer-events:none}
 .kz-hd{position:relative;padding:18px 54px 0 20px;text-shadow:0 1px 8px #000,0 0 2px #000}
 .kz-hd small{font:700 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
@@ -2407,6 +2407,10 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .w3 .kz-fx i{width:2px;height:26px;border-radius:2px;background:#cfe6ff;animation:kzRain calc(var(--d)*.2) linear var(--l) infinite}@keyframes kzRain{0%{opacity:.7;transform:rotate(14deg)}100%{transform:translate(-70px,300px) rotate(14deg);opacity:0}}
 .w4 .kz-fx i{width:9px;height:9px;background:none;border:2px solid #b8fff3}
 .w5 .kz-fx i{width:70px;height:2px;border-radius:2px;background:linear-gradient(270deg,transparent,#fff);animation:kzMet var(--d) ease-in var(--l) infinite}@keyframes kzMet{0%,70%{transform:rotate(-24deg) translateX(160px);opacity:0}76%{opacity:1}100%{transform:rotate(-24deg) translateX(-260px);opacity:0}}
+.bs-kz{position:absolute;inset:0;overflow:hidden;background:#0a0c18}.bs-im{position:absolute;inset:-3%;background:50% 60%/cover no-repeat;animation:bsZoom 24s ease-in-out infinite alternate}@keyframes bsZoom{to{transform:scale(1.06)}}
+.bs-kz .kz-fx{height:100%;z-index:1}.kz-fl{position:absolute;inset:0;height:min(100%,470px);z-index:-1;pointer-events:none;background:radial-gradient(70% 90% at 58% 0,rgba(170,225,255,.6),transparent 75%);opacity:0;animation:kzFlash 9s linear infinite}.bs-kz .kz-fl{height:auto;z-index:1}@keyframes kzFlash{0%,61%,63.5%,66%,100%{opacity:0}62%{opacity:.8}64.5%{opacity:.45}}
+.overlay.bf .b-bg:has(.bs-kz)::after{background:linear-gradient(180deg,rgba(8,9,18,.34) 0,transparent 26%,rgba(8,9,18,.12) 58%,rgba(8,9,16,.8) 100%)}.kz-stage.w1::before{background:linear-gradient(180deg,rgba(40,14,30,.78),rgba(40,14,30,.42) 150px,rgba(20,8,20,.5) 340px,transparent 520px)}
+@media (prefers-reduced-motion:reduce){.kz-fl,.bs-im{animation:none}}
 .kz-stage.shut .kz-bg{filter:grayscale(.9) brightness(.55) blur(2px)}
 .kz-card{padding:0!important;overflow:hidden!important;gap:0!important;opacity:1!important}
 .kz-ct{position:relative;isolation:isolate;padding:16px 16px 12px}.kz-ct::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,12,26,.35),rgba(10,12,26,.92)),var(--im) 60% 25%/cover}
@@ -3348,7 +3352,7 @@ const QBG={"Liftakna-sárkány": "UklGRg54AABXRUJQVlA4IAJ4AACQXQKdASrQAtwBPpFEnU
 function questScene(title){ if(QBG[title]) return `<img class="bgpic qscene" src="data:image/webp;base64,${QBG[title]}" alt="" decoding="async">`; if(!SCN[title]&&QUESTS.some(q=>q[1]===title&&q[4])) return bgPic('skyline'); const f=SCN[title]||SCN['Villamosdémon']; return svg(`<g stroke="none">${f()}</g>`,'0 0 360 200','preserveAspectRatio="xMidYMid slice"'); }
 /* harc háttere: küldetésnél a helyszín, máskor a hely jellegű kép */
 let BATTLE_BG=null;
-function battleScene(k){ if(k&&k.startsWith('q:')) return questScene(k.slice(2)); if(k==='kazamata') return bgPic('kazamata'); if(k==='mely') return bgPic(BG_IMG.mely?'mely':'kazamata'); if(k==='ceh') return bgPic('ceh'); if(k==='varos') return bgPic('skyline'); return bgPic('arena'); }
+function battleScene(k){ if(k&&k.startsWith('q:')) return questScene(k.slice(2)); if(k&&k.startsWith('kz:')){ const w=+k.slice(3)||0; return `<div class="bs-kz w${w}" style="--c:${KZ[w].c}"><div class="bs-im" style="background-image:${kzIm(w)}"></div>${w===3?'<div class="kz-fl"></div>':''}<div class="kz-fx">${kzFxI(16)}</div></div>`; } if(k==='kazamata') return bgPic('kazamata'); if(k==='mely') return bgPic(BG_IMG.mely?'mely':'kazamata'); if(k==='ceh') return bgPic('ceh'); if(k==='varos') return bgPic('skyline'); return bgPic('arena'); }
 function arenaFightSvg(){ const r=seeded(71); let crowd=''; for(let row=0;row<4;row++) for(let x=-6;x<370;x+=11+row){ const y=54+row*16+r()*3; crowd+=`<circle cx="${x+r()*4}" cy="${y}" r="${4.2+row*.5}" fill="${['#0d0e18','#141526','#1a1b30','#202238'][row]}"/><rect x="${x-6}" y="${y+4}" width="12" height="10" rx="4" fill="${['#0d0e18','#141526','#1a1b30','#202238'][row]}"/>`; }
   let flashes=''; for(let i=0;i<9;i++) flashes+=`<circle cx="${r()*360}" cy="${50+r()*60}" r="1.6" fill="#fff" opacity="${.5+r()*.5}"/>`;
   return svg(`<g stroke="none">${scnSky('#0b0c16','#1a1530')}
@@ -6938,25 +6942,25 @@ function renderTerkep(){
 }
 /* ---- a kazamaták történettérképe: fejezetek, útvonal, zónák ---- */
 const KZ=[
-  {s:['Éjszaka','Night'],t:['Az Éjféli Óra','The Midnight Clock'],c:'#ffcf6b',d:['#0c0f2c','#080a1c'],ip:'82%',L:()=>NIGHT,open:()=>true,
+  {s:['Éjszaka','Night'],t:['Az Éjféli Óra','The Midnight Clock'],c:'#ffcf6b',d:['#0c0f2c','#080a1c'],ip:'50%',L:()=>NIGHT,open:()=>true,
    p:['Valaki összetörte a város nagy óráját, és azóta minden éjszaka éjfélkor ragad meg. Húsz helyen húsz főgonosz őriz belőle egy-egy darabot. Az utolsó magánál Éjfélnél van.','Someone shattered the great clock of the city, and every night has been stuck at midnight ever since. Twenty bosses in twenty places each guard a piece. Midnight itself holds the last one.'],
    e:['Éjfél elesett, az óra újra jár. A hegyek mögött derengeni kezd valami.','Midnight has fallen and the clock is ticking again. Something glimmers behind the hills.'],n:['','']},
-  {s:['Hajnal','Dawn'],t:['A Hajnal','The Dawn'],c:'#ffc56e',d:['#2c1830','#170d1e'],ip:'62%',L:()=>DAWN_DUNGEONS,open:()=>!!state.dawn,
+  {s:['Hajnal','Dawn'],t:['A Hajnal','The Dawn'],c:'#ffc56e',d:['#2c1830','#170d1e'],ip:'50%',L:()=>DAWN_DUNGEONS,open:()=>!!state.dawn,
    p:['Az óra újra jár, és hosszú idő után felkelt a nap. Csakhogy a fény is hozott magával valakit. Nem is egyet.','The clock is ticking and the sun has risen at last. But the light has brought someone along. More than one, in fact.'],
    e:['Dél megdőlt. A nap megingott az ég tetején, és zuhanni kezdett.','Noon has been overthrown. The sun wavered at the top of the sky and began to fall.'],n:['Az Éjfél Szívének végigjárása után nyílik (100. szint).','Opens after clearing the Heart of Midnight (level 100).']},
-  {s:['Alkony','Dusk'],t:['Az Alkony','The Dusk'],c:'#ff8a62',d:['#33101f','#190812'],ip:'34%',L:()=>DUSK_DUNGEONS,open:()=>!!state.dusk,
+  {s:['Alkony','Dusk'],t:['Az Alkony','The Dusk'],c:'#ff8a62',d:['#33101f','#190812'],ip:'50%',L:()=>DUSK_DUNGEONS,open:()=>!!state.dusk,
    p:['A vörös fényben megnőttek a város árnyékai, és nem akarnak visszamenni a helyükre. Este hétkor valami megkongat minden harangot.','In the red light the shadows of the city have grown, and they refuse to go back where they belong. At seven every evening something rings all the bells.'],
    e:['Az Alkony véget ért, de az égen repedés maradt a helyén.','Dusk is over, but it left a crack in the sky.'],n:['A Dél Kapujának végigjárása után nyílik (200. szint).','Opens after clearing the Gate of Noon (level 200).']},
-  {s:['Vihar','Storm'],t:['A Vihar','The Storm'],c:'#93caff',d:['#111e30','#090f1a'],ip:'40%',L:()=>NEW_DUNGEONS.filter(d=>d.w===0),open:()=>!!state.dusk&&gateOpen(NEW_DUNGEONS[0]),
+  {s:['Vihar','Storm'],t:['A Vihar','The Storm'],c:'#93caff',d:['#111e30','#090f1a'],ip:'58%',L:()=>NEW_DUNGEONS.filter(d=>d.w===0),open:()=>!!state.dusk&&gateOpen(NEW_DUNGEONS[0]),
    p:['Az égen maradt repedésen előbb a szél jött át, aztán a villámok, és végül az, aki küldte őket.','First the wind came through the crack in the sky, then the lightning, and finally the one who had sent them.'],
    e:['A Vihar elült. Az eső viszont nem állt el.','The Storm has died down. The rain, however, has not stopped.'],n:['Az Alkony Szívének végigjárása után nyílik (300. szint).','Opens after clearing the Heart of Dusk (level 300).']},
   {s:['Özönvíz','Deluge'],t:['Az Özönvíz','The Deluge'],c:'#66e6d2',d:['#07303a','#04171d'],ip:'50%',L:()=>NEW_DUNGEONS.filter(d=>d.w===1),open:()=>!!state.dusk&&gateOpen(NEW_DUNGEONS[10]),
    p:['A Duna kilépett a medréből, és nem egyedül jött ki. A víz alatt még égnek a lámpák, és valaki sorban leoltja őket.','The Danube has left its bed, and it did not come out alone. The lamps are still burning under the water, and someone is putting them out one by one.'],
    e:['A víz visszahúzódott. A tükrében idegen csillagok látszottak.','The water drew back. Unfamiliar stars were reflected in it.'],n:['A Vihar Szemének végigjárása után nyílik (400. szint).','Opens after clearing the Eye of the Storm (level 400).']},
-  {s:['Csillagok','Starfall'],t:['A Csillaghullás','The Starfall'],c:'#d8adff',d:['#221040','#0f0720'],ip:'66%',L:()=>NEW_DUNGEONS.filter(d=>d.w===2),open:()=>!!state.dusk&&gateOpen(NEW_DUNGEONS[20]),
+  {s:['Csillagok','Starfall'],t:['A Csillaghullás','The Starfall'],c:'#d8adff',d:['#221040','#0f0720'],ip:'59%',L:()=>NEW_DUNGEONS.filter(d=>d.w===2),open:()=>!!state.dusk&&gateOpen(NEW_DUNGEONS[20]),
    p:['Hullani kezdtek a csillagok. Az egyik nem is csillag volt, hanem egy óramutató. Van egy óra éjfél és hajnal között, amit egyetlen számlap sem mutat.','The stars began to fall. One of them was not a star at all, but the hand of a clock. Between midnight and dawn there is an hour no clock face shows.'],
    e:['Az Idő megállt egy pillanatra, meghajolt előtted, és továbbment. A város megint a tiétek.','Time stopped for a moment, bowed to you and moved on. The city is yours again.'],n:['Az Özönvíz Trónjának végigjárása után nyílik (500. szint).','Opens after clearing the Throne of the Deluge (level 500).']}];
-const KZ_ROM=['I','II','III','IV','V','VI'], kzIm=w=>`url(ui/kaz_${w}.webp)`, kzFl=d=>Math.min(10,(state.dungeons||{})[d.id]||0), kzWOf=d=>d.gate?3+d.w:d.dusk?2:d.dawn?1:0;
+const KZ_ROM=['I','II','III','IV','V','VI'], kzIm=w=>`url(ui/fejezet_${w}.webp)`, kzFl=d=>Math.min(10,(state.dungeons||{})[d.id]||0), kzWOf=d=>d.gate?3+d.w:d.dusk?2:d.dawn?1:0;
 const kzWide=()=>typeof matchMedia!=='function'||matchMedia('(min-width:1100px)').matches;
 let KZW=null, KZ_SEL=null, KZ_ENTER=false;
 const kzNext=L=>L.find(d=>kzFl(d)<10&&!dungLocked(d));
@@ -6979,6 +6983,7 @@ function dungCard(d,left){
   return h+`</div></section>`;
 }
 function kzModal(id){ const d=DUNGEONS.find(x=>x.id===id); if(!d) return; $('#overlay-root').innerHTML=`<div class="overlay" data-act="closemg"><div class="mg-card kz-modal" data-act="noop" role="dialog" aria-label="${esc(d.name)}"><button class="ins-x" data-act="closemg" aria-label="Bezárás">×</button>${dungCard(d,Math.max(0,(state.dungeonReadyAt||0)-now())).replace(' id="dcd"','')}</div></div>`; }
+const kzFxI=n=>Array.from({length:n},(_,i)=>`<i style="--x:${(i*37+9)%97}%;--y:${(i*53+7)%84}%;--d:${(3.2+(i*7%5)*.7).toFixed(1)}s;--l:${(-i*.83).toFixed(2)}s"></i>`).join('');
 function kzIntro(i){ const w=KZ[i]; sfx('down'); $('#overlay-root').innerHTML=`<div class="overlay" role="dialog" aria-label="${esc(HT(w.t[0],w.t[1]))}"><div class="kz-intro" style="--im:${kzIm(i)};--c:${w.c}"><div></div><section><small>${HT(`${KZ_ROM[i]}. fejezet`,`Chapter ${KZ_ROM[i]}`)}</small><h2>${HT(w.t[0],w.t[1])}</h2><p>${HT(w.p[0],w.p[1])}</p><button class="btn primary" data-act="closemg">${HT('Induljunk','Let us go')}</button></section></div></div>`; }
 function kzRail(sel){ const P=KZ.map(w=>{ const L=w.L(); return {o:w.open(),n:L.filter(d=>kzFl(d)>=10).length,N:L.length}; }), last=P.reduce((a,x,i)=>x.o?i:a,0);
   return `<nav class="kz-rail" style="--rc:${KZ[last].c};--rp:${last*20}%" aria-label="${HT('Fejezetek','Chapters')}">${KZ.map((w,i)=>{ const x=P[i]; return `<button class="kz-ch ${i===sel?'on':''} ${x.o?'':'shut'} ${x.n===x.N?'full':''}" data-act="kzw" data-w="${i}" aria-pressed="${i===sel}" style="--cc:${w.c};--im:${kzIm(i)};--ip:${w.ip};--pr:${Math.round(100*x.n/x.N)}%"><span><u></u>${x.n===x.N?'<i>✓</i>':!x.o?`<i>${ic('lock')}</i>`:''}</span><div><b>${HT(w.s[0],w.s[1])}</b><small class="mono">${x.n}/${x.N}</small></div></button>`; }).join('')}</nav>`; }
@@ -6989,7 +6994,7 @@ function kzWorld(wi,left){
   const nx=KZ[wi+1], gate=nx?`<button class="kz-n kz-gate ${nx.open()?'':'lock'}" data-act="kzw" data-w="${wi+1}" style="--i:${L.length};--gc:${nx.c};--im:${kzIm(wi+1)}"><span class="kz-p"><u></u>${nx.open()?'':`<i>${ic('lock')}</i>`}</span><b>${HT(nx.t[0],nx.t[1])}</b><small>${HT(`${KZ_ROM[wi+1]}. fejezet`,`Chapter ${KZ_ROM[wi+1]}`)}</small></button>`:'';
   const fx=[[8,40,5,0],[22,62,7,1.4],[37,30,6,3],[52,70,8,.7],[66,44,5.5,2.2],[78,66,7.5,4],[90,36,6.5,1.8],[14,78,6,3.4]].map(([x,y,d,l])=>`<i style="--x:${x}%;--y:${y}%;--d:${d}s;--l:${l}s"></i>`).join('');
   let next=''; if(!wide&&cur){ const fl=kzFl(cur); next=`<div class="kz-next"><button class="port-b" data-act="kzn" data-id="${cur.id}" aria-label="${esc(cur.name)}">${portrait(ENEMY_ART[cur.art[fl]])}</button><div><small>${cur.name} · ${fl+1}. emelet</small><b>${esc(cur.floors[fl])}</b><small class="with-ic">${ic('clock')}<span class="mono" id="dcd">${left?fmtTime(left):'Most'}</span></small></div>${kzBtn(cur,left,1)}</div>`; }
-  return `<div class="kz-main"><section class="kz-stage w${wi} ${op?'':'shut'}" style="--c:${W.c};--d1:${W.d[0]};--d2:${W.d[1]}"><div class="kz-bg" style="background-image:${kzIm(wi)}" aria-hidden="true"></div>${op?`<div class="kz-fx" aria-hidden="true">${fx}</div>`:''}
+  return `<div class="kz-main"><section class="kz-stage w${wi} ${op?'':'shut'}" style="--c:${W.c};--d1:${W.d[0]};--d2:${W.d[1]}"><div class="kz-bg" style="background-image:${kzIm(wi)}" aria-hidden="true"></div>${op?`${wi===3?'<div class="kz-fl" aria-hidden="true"></div>':''}<div class="kz-fx" aria-hidden="true">${fx}</div>`:''}
     <div class="kz-hd"><small>${HT(`${KZ_ROM[wi]}. fejezet`,`Chapter ${KZ_ROM[wi]}`)}</small><h2>${HT(W.t[0],W.t[1])}</h2><p>${full?HT(W.e[0],W.e[1]):op?HT(W.p[0],W.p[1]):HT('Ide még nem vezet út. A köd mögött csak a körvonalak látszanak.','No road leads here yet. Only outlines show through the fog.')}</p><div class="kz-pg"><u><i style="width:${Math.round(100*n/L.length)}%"></i></u><span>${n}/${L.length} ${HT('zóna','zones')}</span></div></div>
     ${op?'':`<div class="kz-need">${ic('lock')}<span>${HT(W.n[0],W.n[1])}</span></div>`}${next}<div class="kz-map" data-w="${wi}">${nodes}${gate}</div></section><aside class="kz-side">${dungCard(sel,left)}</aside></div>`; }
 // a csomópontok helye és az út a tényleges szélességből számolódik; ha a hős előrelépett, végigsétál az új szakaszon
@@ -7388,7 +7393,7 @@ function doDungeon(id,pay){
     rw+=`<span class="chip">${ic('down')}${fl+1>=10?'Kazamata teljesítve!':`Nyitva: ${fl+2}. emelet`}</span>`;
     gainXp(f.xp);
   } else rw=`<span class="note">${esc(d.floors[fl])} még túl erős. Erősödj meg, és pihenő után próbáld újra.</span>`;
-  state.dungeonReadyAt=now()+DUNGEON_CD; save(); BATTLE_BG='kazamata';
+  state.dungeonReadyAt=now()+DUNGEON_CD; save(); BATTLE_BG='kz:'+kzWOf(d);
   openBattle(me,foe,res,rw);
 }
 /* ===== Téli kazamaták (január 6-ig): újrajátszhatók, XP nincs, a főgonosz ritkán skint dob ===== */
