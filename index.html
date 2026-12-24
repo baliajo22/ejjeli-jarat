@@ -3634,7 +3634,7 @@ function qCost(q){ const v=activeVeh(); if(q.cf) return v&&v.coffee?Math.max(1,M
 function fmtDur(sec){ if(sec<60) return `${sec} mp`; const t=Math.round(sec/10)*10, m=Math.floor(t/60), r=t%60; return r&&m<5?`${m} perc ${r} mp`:`${Math.round(sec/60)} perc`; }
 /* double espresso: pogácsa only, +30 coffee, max 10 per day */
 const ESPRESSO_GAIN=30, ESPRESSO_DAILY=10;
-function todayKey(){ const d=new Date(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function todayKey(){ const d=nowB(); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function espressoLeft(){ return state.coffeeDay===todayKey()?Math.max(0,ESPRESSO_DAILY-(state.coffeeCount||0)):ESPRESSO_DAILY; }
 function canEspresso(){ return espressoLeft()>0&&(state.pog||0)>=1; }   // a 100 fölé is ihatsz (pl. 80 + 30 = 110/100)
 
@@ -3909,7 +3909,25 @@ const pick=a=>a[Math.floor(Math.random()*a.length)];
 const uid=()=>Math.random().toString(36).slice(2,9);
 function esc(s){return String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]))}
 const fmt=n=>Math.round(n).toLocaleString(LOCALE());
-const now=()=>Date.now();
+/* A játék ideje a szerverhez igazodik, nem a készülék órájához: az óra vagy az időzóna átállítása nem ad új napot, és nem ugorja át a várakozást.
+   A pontos időt a saját oldalunk válaszának Date fejléce adja; utána a böngésző egyenletes (nem állítható) számlálója viszi tovább.
+   Ha nincs kapcsolat (vendég, repülő mód), marad a készülék órája. */
+const CLK={s:0,p:0,d:0,at:-1e9,busy:null};
+const now=()=>CLK.s?Math.round(CLK.s+(performance.now()-CLK.p)):Date.now();
+function clkSync(){ if(CLK.busy) return CLK.busy; if(typeof fetch!=='function'||!/^http/.test(location.protocol)) return Promise.resolve(false); const p0=performance.now(); CLK.at=p0;
+  return CLK.busy=fetch('manifest.webmanifest?t='+Math.random().toString(36).slice(2),{method:'HEAD',cache:'no-store'}).then(r=>{ const t=r.ok&&Date.parse(r.headers.get('date')||''); if(!t) return false; const p1=performance.now();
+    const s=t+500+(p1-p0)/2; if(!CLK.s||Math.abs(s-(CLK.s+p1-CLK.p))>1500){ CLK.s=s; CLK.p=p1; } CLK.d=Date.now()-(CLK.s+p1-CLK.p); return true; }).catch(()=>false).finally(()=>{ CLK.busy=null; }); }
+// alvás vagy óraállítás után, illetve 5 percenként újra egyeztet
+function clkTick(){ const p=performance.now(); if(p-CLK.at<10000) return; if(p-CLK.at>300000||(CLK.s&&Math.abs(Date.now()-now()-CLK.d)>3000)) clkSync(); }
+if(typeof document!=='undefined') document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible'&&performance.now()-CLK.at>3000) clkSync(); });
+let BOFF={h:-1,o:0};
+function budOff(t){ const h=Math.floor(t/36e5); if(BOFF.h!==h){ let o=-new Date(t).getTimezoneOffset()*6e4; try{ const q={}; for(const x of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date(t))) q[x.type]=+x.value; o=Date.UTC(q.year,q.month-1,q.day,q.hour,q.minute,q.second)-Math.floor(t/1000)*1000; }catch(e){} BOFF={h,o}; } return BOFF.o; }
+// budapesti idő: a getHours(), getDate() stb. mindig a magyar időt adja
+function nowB(){ const t=now(), u=new Date(t+budOff(t)); return new Date(u.getUTCFullYear(),u.getUTCMonth(),u.getUTCDate(),u.getUTCHours(),u.getUTCMinutes(),u.getUTCSeconds()); }
+const dayNum=k=>{ const a=String(k||'').split('-').map(Number); return a.length===3?a[0]*372+a[1]*31+a[2]:0; };
+// a rosszul járó órával elmentett, túl messzi várakozásokat a szabályos legfeljebbre vágja
+function clampTimers(){ if(!state||!CLK.s) return; const t=now(); for(const [k,m] of [['dungeonReadyAt',DUNGEON_CD],['deepReadyAt',DUNGEON_CD],['xmasReadyAt',DUNGEON_CD],['arenaReadyAt',ARENA_CD]]) if((state[k]||0)>t+m+5000) state[k]=t+m;
+  if(state.work&&state.work.endsAt>t+state.work.h*36e5+5000) state.work.endsAt=t+state.work.h*36e5; if(state.active&&state.active.endsAt>t+3*36e5) state.active.endsAt=t+6e5; }
 const ENERGY_MAX=100, ENERGY_MS=4000, ARENA_CD=10*60000, INV_BASE=12, SAVE_KEY='ejjeli-jarat-v1';
 // enemy strength per difficulty: easy −10%, medium −20%, hard −20% compared to the first prototype (.8 / 1 / 1.22)
 const DIFF_MULT=[0.799, 1.015, 1.335];
@@ -4285,7 +4303,7 @@ function renderSkills(){
 }
 
 /* ================= hétvégi esemény: Éjszakai Műszak (péntek 18:00 – vasárnap 24:00, budapesti idő) ================= */
-function budNow(){ const n=new Date(); try{ const b=new Date(n.toLocaleString('en-US',{timeZone:'Europe/Budapest'})); return {b, off:b-n}; }catch(e){ return {b:n, off:0}; } }
+function budNow(){ const b=nowB(); return {b, off:b-now()}; }
 function evInfo(){ const {b,off}=budNow(), d=b.getDay(), h=b.getHours();
   const on=(typeof window!=='undefined'&&window.EJ_TEST)||(d===5&&h>=18)||d===6||d===0;
   const end=new Date(b); end.setHours(24,0,0,0); end.setDate(end.getDate()+(d===5?2:d===6?1:0));
@@ -4666,7 +4684,7 @@ function renderLakas(){
     <div class="home-tx"><div class="lak-tx-row"><div><span class="label">📍 ${T.w}</span><h2>${T.n}</h2><p>${T.d}</p></div>
     <div class="home-slots"><i style="width:${Math.min(100,used/T.slots*100)}%"></i><b>${used}/${T.slots} hely</b></div></div></div></section>`;
   L+=`<section class="card"><div class="label">✨ A lakásod bónuszai</div><div class="home-bon">${bon||'<span class="note">Még üres. Vegyél bútorokat, és erősebb leszel.</span>'}</div></section>`;
-  if(h.visit!==todayKey()){ const v=VISITORS[(new Date().getDate()+state.level)%VISITORS.length];
+  if(h.visit!==todayKey()){ const v=VISITORS[(nowB().getDate()+state.level)%VISITORS.length];
     L+=`<section class="card home-visit"><div class="label">🚪 Kopogtatnak!</div><div class="row" style="gap:12px;align-items:flex-start"><div class="home-v-ic">🔔</div><div><b>${v[0]}</b><p style="margin:4px 0 0">„${v[1]}”</p></div></div>
       <div class="row" style="gap:8px"><button class="btn primary" data-act="homevisit" ${state.energy<8?'disabled':''}>Segítek · ${ic('coffee','ic-coffee')}8 kávé</button><button class="btn" data-act="homevisit-no">Most nem</button></div></section>`; }
   // fejlesztések: egy lista, a kert is benne van
@@ -4693,7 +4711,7 @@ function homeGarden(h){ h.k=h.k&&typeof h.k==='object'?h.k:{d:[],bog:false,cook:
 function gardenScene(h){ const g=homeGarden(h), items=GARDEN_DECO.filter(d=>g.d.includes(d.k));
   return `<div class="garden-scene" title="Kert">${g.d.includes('fuzer')?'<div class="g-fuzer"></div>':''}<div class="g-moon"></div><div class="g-fence"></div>
     <div class="g-ground"></div><div class="g-items">${g.bog?`<span class="g-it g-bog" title="Bogrács">🍲</span>`:''}${items.filter(d=>d.k!=='fuzer').map(d=>`<span class="g-it" title="${esc(d.n)}">${d.e}</span>`).join('')}<span class="g-it g-pethouse" title="Kisállatház – hamarosan">🏠<small>hamarosan</small></span></div><span class="g-label">🌳 Kert</span></div>`; }
-function gardenUpg(h){ const g=homeGarden(h), ready=g.bog&&g.cook!==todayKey(), dish=DISHES[(new Date().getDate()+state.level)%DISHES.length];
+function gardenUpg(h){ const g=homeGarden(h), ready=g.bog&&g.cook!==todayKey(), dish=DISHES[(nowB().getDate()+state.level)%DISHES.length];
   const gold=Math.round((150+state.level*40)*goldMult()), xp=Math.round(xpNeed(state.level)*.05);
   let html=`<section class="card"><div class="label">🌳 Kert · 🍲 Bogrács</div><p class="note" style="margin:2px 0 8px">A ház melletti kis kert a tiéd. Egyszer a háziállatod is ide költözik majd. 🐾</p>${!g.bog?`<p class="note" style="margin:0 0 8px">Naponta egyszer főzhetsz benne valami jót: forintot és tapasztalatot hoz.</p><button class="btn primary" data-act="gbog" ${state.gold<BOGRACS_GOLD?'disabled':''}>Megveszem · ${fmt(BOGRACS_GOLD)} Ft</button>`
     :ready?`<p style="margin:0 0 8px">Ma ez fő: <b>${dish}</b>. A szomszédok már szimatolnak.</p><div class="row" style="gap:6px;flex-wrap:wrap;margin-bottom:8px"><span class="chip ft-chip">${ic('coin','ic-gold')}+${fmt(gold)} Ft</span><span class="chip">${ic('xp','ic-xp')}+${fmt(xp)} XP</span></div><button class="btn primary" data-act="gcook">🔥 Főzök</button>`
@@ -4718,7 +4736,7 @@ function homeAct(act,el){ const h=homeEnsure();
     sfx('coin'); toast(msg); save(); render(); return; }
   if(act==='homevisit-no'){ h.visit=todayKey(); save(); render(); return; }
   if(act==='gbog'){ const g=homeGarden(h); if(g.bog||state.gold<BOGRACS_GOLD) return; state.gold-=BOGRACS_GOLD; g.bog=true; sfx('buy'); toast('🍲 Megvan a bogrács! Ma már főzhetsz is benne.'); save(); render(); return; }
-  if(act==='gcook'){ const g=homeGarden(h); if(!g.bog||g.cook===todayKey()) return; g.cook=todayKey(); const dish=DISHES[(new Date().getDate()+state.level)%DISHES.length];
+  if(act==='gcook'){ const g=homeGarden(h); if(!g.bog||g.cook===todayKey()) return; g.cook=todayKey(); const dish=DISHES[(nowB().getDate()+state.level)%DISHES.length];
     const gold=Math.round((150+state.level*40)*goldMult()), xp=Math.round(xpNeed(state.level)*.05); state.gold+=gold; gainXp(xp); sfx('coin'); toast(`🍲 Kész a ${dish.toLowerCase()}! +${fmt(gold)} Ft, +${fmt(xp)} XP`); save(); render(); return; }
   if(act==='gdeco'){ const g=homeGarden(h), d=GARDEN_DECO.find(x=>x.k===el.dataset.k); if(!d||g.d.includes(d.k)) return; if(!spendPog(d.pog)) return; g.d.push(d.k); sfx('buy'); toast(`${d.e} ${d.n} a kertben!`); save(); render(); return; }
 }
@@ -5325,7 +5343,7 @@ const WEEKLY=[
   {id:'Wgw', ev:'guild_war', t:n=>`Vezess ${n} céhharcot a héten`, n:()=>rand(6,8), ok:()=>!!state.guild},
   {id:'Wt',  ev:'daily',     t:n=>`Teljesíts ${n} napi feladatot a héten`, n:()=>rand(12,15)}
 ];
-function weekKey(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function weekKey(){ const d=nowB(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function mkTask(T){ const n=T.n(), arg=T.arg?T.arg():null; return {id:T.id,ev:T.ev,n,arg,p:0,done:false,claimed:false,txt:T.t(n,arg),d:T.d||1}; }
 function tasksReset(){
   if(!state) return;
@@ -5478,7 +5496,7 @@ const PASS_FREE='g1 x1 c20 g1 ch1 x1 p2 g1 c30 ch1 x2 g2 p3 c30 it4 g2 x2 c40 p3
 const PASS_PREMR='g2 x2 it3 c50 p2 x2 ch2 g3 c50 it4 p3 x3 g3 ch2 fr it4 p4 c60 x3 g4 ch2 p5 x4 it4 g4 p8 c60 p10 ek1 sk'.split(' ');   // a prémiummal együtt (ingyenes 18 + prémium 32) összesen 50 pogácsa, egyre nagyobb adagokban
 const PASS_SKIN='berlet', PASS_FRAME='berlet';   // a havi kizárólagos skin és keret (ha még nincs meg a rajza, pogácsát ad helyette)
 const PASS_MONTHS=['január','február','március','április','május','június','július','augusztus','szeptember','október','november','december'];
-function passWin(d=new Date()){ let st=new Date(PASS_BASE[0],PASS_BASE[1],PASS_BASE[2]); if(d<st) return {st,en:new Date(st.getFullYear(),st.getMonth()+1,PASS_BASE[2]),pre:true};
+function passWin(d=nowB()){ let st=new Date(PASS_BASE[0],PASS_BASE[1],PASS_BASE[2]); if(d<st) return {st,en:new Date(st.getFullYear(),st.getMonth()+1,PASS_BASE[2]),pre:true};
   for(;;){ const en=new Date(st.getFullYear(),st.getMonth()+1,PASS_BASE[2]); if(d<en) return {st,en}; st=en; } }
 function passKey(){ const w=passWin(); return w.st.getFullYear()+'-'+(w.st.getMonth()+1)+'-'+w.st.getDate(); }
 function passOn(){ if(typeof window!=='undefined'&&window.EJ_TEST) return true; return !passWin().pre; }
@@ -5488,7 +5506,7 @@ function passRange(){ const w=passWin(), e=new Date(w.en-864e5); return `${PASS_
 function passSt(){ const k=passKey(); if(!state.pass||state.pass.m!==k) state.pass={m:k,pts:0,prem:false,cf:[],cp:[],ex:0}; return state.pass; }
 function passStop(p){ return Math.min(PASS.stops,Math.floor((p.pts||0)/PASS.step)); }
 function passExtra(p){ return Math.max(0,Math.floor(((p.pts||0)-PASS.stops*PASS.step)/PASS.extra)); }
-function passDaysLeft(){ const d=new Date(), w=passWin(d); return Math.max(1,Math.ceil((w.en-Math.max(d,w.st))/864e5)); }
+function passDaysLeft(){ const d=nowB(), w=passWin(d); return Math.max(1,Math.ceil((w.en-Math.max(d,w.st))/864e5)); }
 let PASS_GAIN=0, PASS_GAIN_AT=0;   // a harc végén kiírt friss szikra
 const szIc=(c='')=>pic('szikra_piros','szk '+c);
 const szChip=n=>`<span class="chip szk-chip">${szIc()}+${fmt(n)} éjféli parázs</span>`;
@@ -5729,7 +5747,7 @@ const LOGIN_DAYS=[
   {k:'pog',  t:'Pogácsa',         v:()=>2, ic:()=>pogIc(), txt:v=>`${v} pogácsa`},
   {k:'chest',t:'Heti láda',       v:()=>1, ic:()=>chestIc(), txt:()=>'Heti láda'}
 ];
-function dayKeyOffset(n){ const d=new Date(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
+function dayKeyOffset(n){ const d=nowB(); d.setDate(d.getDate()+n); return `${d.getFullYear()}-${d.getMonth()+1}-${d.getDate()}`; }
 function loginInfo(){ const L=state.login||{}; const today=todayKey(), yest=dayKeyOffset(-1);
   if(L.last===today) return {claimed:true,day:L.streak};             // already taken today
   const next=L.last===yest?(L.streak%7)+1:1; return {claimed:false,day:next,broke:!!L.last&&L.last!==yest&&L.streak>0}; }
@@ -5902,7 +5920,7 @@ function renderKocsma(){
 const WORK_MAX_H=10;
 const WORK_JOBS=[['Pultozás Icánál','A romkocsmában mindig kell egy segítő kéz.'],['Éjszakai pizzafutár','Fél Budapest éhes hajnali kettőkor.'],['Biztonsági őr a Deák téren','Senki nem jut át rajtad.'],['Villamossín-takarítás','Valakinek ezt is meg kell csinálnia.'],['Ruhatáros egy bulihajón','Több kabát, mint ember.'],['Plakátragasztó a Nagykörúton','Ragacsos, de becsületes munka.']];
 function workRate(){ return Math.round((8+state.level*5)*1.5*goldMult()*(1+((typeof homeFx==='function'&&homeFx(state).work)||0))); }   // forint óránként
-function workJob(){ const d=new Date(); return WORK_JOBS[(d.getDate()+state.level)%WORK_JOBS.length]; }
+function workJob(){ const d=nowB(); return WORK_JOBS[(d.getDate()+state.level)%WORK_JOBS.length]; }
 function workCard(){ if(!state) return ''; const W=state.work, noCoffee=state.quests.every(q=>state.energy<qCost(q));
   if(W){ const left=Math.max(0,W.endsAt-now()), pct=Math.min(100,100-left/(W.h*36e3)), done=left<=0;
     return `<section class="card work-card ${done?'done':''}"><span class="label">${ic('clock')}Műszakban · ${esc(W.job)}</span>
@@ -6293,9 +6311,9 @@ const BOSS_CLS={kidobo:1.4,magus:1.3,futar:.72,zsebmetszo:.7};
 // so a strong team can no longer finish it in half a week. (The server's ej_boss_cap trigger uses the same rule: boss_scale.sql)
 const BOSS_DMG_K=30, BOSS_SCALE_FROM=new Date(2026,11,14).getTime();
 function bossAdd(wk,level,firstHit){ const base=(level||1)*BOSS_HP_PER_LVL, [y,m,d]=String(wk).split('-').map(Number); return new Date(y,m-1,d).getTime()>=BOSS_SCALE_FROM?Math.max(base,(firstHit||0)*BOSS_DMG_K):base; }
-function weekIndex(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return Math.round(d.getTime()/604800000); }
+function weekIndex(){ const d=nowB(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)); return Math.round(d.getTime()/604800000); }
 function cityBoss(){ return CITY_BOSSES[((weekIndex()%CITY_BOSSES.length)+CITY_BOSSES.length)%CITY_BOSSES.length]; }
-function weekLeft(){ const d=new Date(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)+7); return d.getTime()-now(); }
+function weekLeft(){ const d=nowB(); d.setHours(0,0,0,0); d.setDate(d.getDate()-((d.getDay()+6)%7)+7); return d.getTime()-nowB().getTime(); }
 function bossDay(){ const b=state.boss||(state.boss={}); if(b.day!==todayKey()){ b.day=todayKey(); b.used=0; b.paid=0; } return b; }
 function bossFreeLeft(){ return state?Math.max(0,BOSS_FREE-bossDay().used):0; }
 /* offline: the rest of the city is simulated by the heroes of the ladder */
@@ -8140,7 +8158,7 @@ async function pushChar(st){ if(!SB||!ONLINE.user||!st) return; const snap=JSON.
   try{
     const sv=await serverMeta(snap.cid);
     if(sv&&(behindServer(sv,snap)||(newerThan(sv,snap)&&(sv.rev||0)!==(SYNC[snap.cid]||0)))){ const full=await serverCopy(snap.cid); if(full&&!(state&&state.cid===full.cid&&newerThan(state,full))) adoptServer(full); return; }   // someone else went further: don't overwrite
-    if(sv){ const up=await SB.from('characters').update(fields).eq('id',snap.cid).select('id'); if(up.error){ if(/EJ_RETIRED/.test(up.error.message||'')){ const full=await serverCopy(snap.cid); if(full) adoptServer(full,'Elindult az új szerver! A hősöd az 1. szintről folytatja.'); return; } if(await nameClash(up.error,snap)) return; throw up.error; } }
+    if(sv){ const up=await SB.from('characters').update(fields).eq('id',snap.cid).select('id'); if(up.error){ if(/EJ_RETIRED/.test(up.error.message||'')){ const full=await serverCopy(snap.cid); if(full) adoptServer(full,/EJ_RETIRED_RB/.test(up.error.message||'')?HT('A hősödet egy korábbi állásra állítottuk vissza. Kérdésed van? Írj nekünk a Visszajelzésben.','Your hero was restored to an earlier state. Questions? Write to us in Feedback.'):'Elindult az új szerver! A hősöd az 1. szintről folytatja.'); return; } if(await nameClash(up.error,snap)) return; throw up.error; } }
     else { const ins=await SB.from('characters').insert({...fields,id:snap.cid,user_id:ONLINE.user.id}); if(ins.error){ if(/EJ_RETIRED/.test(ins.error.message||'')){ retiredHero(snap.cid); return; } if(await nameClash(ins.error,snap,true)) return; throw ins.error; } refRegister(snap.cid); setTimeout(giftClaim,1500); }
     SYNC[snap.cid]=snap.rev||0; ONLINE.saveErr=false;
   }catch(e){ console.warn('mentés hiba',e); if(!ONLINE.saveErr){ ONLINE.saveErr=true; toast('Nem sikerült menteni a szerverre. Ellenőrizd az internetet.'); } } }
@@ -8699,7 +8717,7 @@ async function doDelAcct(){ const b=$('#delgo'); if(!b||b.disabled) return; b.di
 const SALES=[
   {from:0, to:Date.parse('2026-11-29T23:00:00Z'), tag:'Black Friday', head:'BLACK FRIDAY', price:'Black Friday-ár', until:'november 29-ig', huf:{p10:950,p30:1890,p80:4290,p200:9090}},
   {from:Date.parse('2026-12-14T23:00:00Z'), to:Date.parse('2027-01-06T23:00:00Z'), tag:'Karácsony', head:'KARÁCSONYI AKCIÓ', price:'Karácsonyi ár', until:'január 6-ig', huf:{p10:950,p30:1890,p80:4290,p200:9090,p500:19990}}];
-function curSale(){ const t=Date.now(); return SALES.find(x=>t>=x.from&&t<x.to)||null; }
+function curSale(){ const t=now(); return SALES.find(x=>t>=x.from&&t<x.to)||null; }
 const BF_HUF={p10:950,p30:1890,p80:4290,p200:9090};
 const SHOP_PACKS=[{id:'p10',pog:10,huf0:1190},{id:'p30',pog:30,huf0:2490},{id:'p80',pog:80,huf0:5990,best:1},{id:'p200',pog:200,huf0:12990},{id:'p500',pog:500,huf0:31990,big:1}].map(p=>Object.defineProperty(p,'huf',{get(){ const S=curSale(); return (S&&S.huf[this.id])||this.huf0; }}));
 const SHOP={ok:false,busy:false,sel:'p80',start:null};
@@ -8803,7 +8821,7 @@ async function sendFeedback(){ if(FB.busy) return; const t=$('#fbtext'); const b
   catch(e){ FB.busy=false; if(b){ b.disabled=false; b.textContent='Küldés'; } const m=(e&&e.message)||'';
     toast(/EJ_FB_LIMIT/.test(m)?'Most sok üzenetet küldtél, próbáld újra egy óra múlva.':/relation|schema cache|does not exist/i.test(m)?'A visszajelzés hamarosan indul.':'Nem sikerült elküldeni, próbáld újra.'); } }
 /* ---------- vendég mód ---------- */
-const founderOpen=()=>typeof FOUNDER_END!=='undefined'&&Date.now()<FOUNDER_END;
+const founderOpen=()=>typeof FOUNDER_END!=='undefined'&&now()<FOUNDER_END;
 function guestLoad(){ const st=load(); state=st?migrate(st):null; if(state){ if(!(state.arena[0]&&state.arena[0].rank)) state.arena=genArena(); syncLadder(); view='kocsma'; } }
 function guestStart(){ ONLINE.guest=true; ONLINE.saveFlow=false; try{ localStorage.setItem('ej-guest','1'); }catch(e){}
   // a gépen maradt, fiókhoz tartozó hősök nem keverednek a vendég hősök közé
@@ -8973,6 +8991,7 @@ async function afterLogin(){
   render(); window.scrollTo(0,0);
 }
 async function boot(){
+  await Promise.race([clkSync(),new Promise(r=>setTimeout(r,2500))]);
   setInterval(()=>tick(false),250);
   if(!SB){ render(); return; }
   SB.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY') setTimeout(openNewPw,600); if(ev==='SIGNED_OUT'){ ONLINE.user=null; ONLINE.mode='login'; ONLINE.err=''; state=null; ONLINE.players=[]; ONLINE.logs=[]; render(); } });
@@ -8986,6 +9005,9 @@ function tick(force){
   const t=now();
   document.querySelectorAll('[data-until]').forEach(el=>{ const l=+el.dataset.until-t; el.textContent=el.dataset.d?fmtDHMS(l):fmtHMS(l); if(l<=0&&!el.dataset.fired){ el.dataset.fired=1; GW.at=0; gwStale(); if(el.dataset.d){ KUT.at=0; setTimeout(()=>{ if(view==='ceh'&&!battle) render(); },1500); } } });
   // coffee does not trickle back; the pot is refilled once a day at midnight
+  clkTick(); clampTimers();
+  // visszafelé ugró dátum (elállított óra helyreállítása) nem ad új napot
+  if(dayNum(state.energyDay)>dayNum(todayKey())){ state.energyDay=todayKey(); save(); }
   if(state.energyDay!==todayKey()){ state.energyDay=todayKey(); { const L=state.life||(state.life={days:0}); L.days=(L.days||0)+1; achSoon(); } state.energy=Math.max(state.energy,ENERGY_MAX+homeFx(state).coffee); save(); }
   // Feri restocks the shop at midnight
   if(state.shopDay!==todayKey()){ const had=!!state.shopDay; state.shopDay=todayKey(); if(had){ state.shop=genShop(); if(view==='bolt'&&!battle&&!force){ render(); toast('Feri éjfélkor kipakolt egy új adagot.'); } } save(); }
