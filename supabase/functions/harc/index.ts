@@ -3,7 +3,7 @@
    Az arénaharcot és a céhharcot itt számolja ki a szerver, a telefon csak visszajátssza.
    A harcszabályok lent a játék kódjából vannak kimásolva (generált rész), kézzel ne írd át. */
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-const VERSION = "2026.12.10 09:00";
+const VERSION = "2026.12.24 22:00";
 
 /* ---------- a játék kódjának szerveres helyettesítői ---------- */
 let state = { cid: "\u0000szerver" };          // a szerveren nincs "saját" hős
@@ -141,7 +141,7 @@ function guildBotLvl(L){ const g=L&&L.guild; let lo=(L&&L.level)||1; if(g) for(c
 function gwSide(ch,signCids,leaderSigned){ // real members who signed up + every bot member of that guild
   const L=ch===state.cid?state:realData(ch), g=L&&L.guild; const out=[];
   const cids=[...new Set(signCids)].filter(c=>memberWait(c,ch,gwAt||now())===0); for(const c of cids){ const f=gwHero(c); if(f) out.push(f); }
-  if(g) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,guildBotLvl(L),.95,m.cls); f.artKey=m.cls; out.push(f); }
+  if(g&&Date.now()<Date.parse('2026-12-28T00:00:00+01:00')) for(const m of g.members.filter(m=>!m.real)){ const f=genFighter(m.name,guildBotLvl(L),.95,m.cls); f.artKey=m.cls; out.push(f); }
   const boost=1+.02*(((g||{}).upg||{}).fegyver||0); out.forEach(f=>{ f.wMin=Math.round(f.wMin*boost); f.wMax=Math.round(f.wMax*boost); });
   return out.sort((a,b)=>a.level-b.level); }
 function gwBots(bot){ return Array.from({length:bot.size},()=>{ const c=pick(Object.keys(CLASSES)), f=genFighter(`${pick(EPI)} ${pick(FIRST)}`,Math.max(1,bot.lvl+bot.off),.95,c); f.artKey=c; return f; }).sort((a,b)=>a.level-b.level); }
@@ -218,15 +218,21 @@ async function gwar(user, b) {
   const { data: S, error: se } = await admin.from("guild_war_signups").select("char_id,side").eq("war_id", w.id);
   if (se) throw se;
   const ids = [...new Set([w.atk_ch, w.def_ch, ...(S || []).map((s) => s.char_id)].filter(Boolean))];
-  CHARS = {};
-  for (const r of await loadChars(ids)) if (!r.suspect && r.data) CHARS[r.id] = toChar(r);
+  // saját, helyi gyűjtő: egy közben beérkező másik harc (aréna vagy céhharc) nem törölheti ki a szereplőket
+  const M = {};
+  const rows = await loadChars(ids);
+  for (const r of rows) if (!r.suspect && r.data) M[r.id] = toChar(r);
   // a gépi tagok szintjéhez kell a céhek összes valódi tagjának szintje is
   const more = [];
-  for (const ch of [w.atk_ch, w.def_ch]) { const g = ch && CHARS[ch] && CHARS[ch].guild; if (g && Array.isArray(g.members)) for (const m of g.members) if (m.real && m.cid && !CHARS[m.cid]) more.push(String(m.cid)); }
-  if (more.length) for (const r of await loadChars([...new Set(more)])) if (r.data && !CHARS[r.id]) CHARS[r.id] = toChar(r);
+  for (const ch of [w.atk_ch, w.def_ch]) { const g = ch && M[ch] && M[ch].guild; if (g && Array.isArray(g.members)) for (const m of g.members) if (m.real && m.cid && !M[m.cid]) more.push(String(m.cid)); }
+  if (more.length) for (const r of await loadChars([...new Set(more)])) if (r.data && !M[r.id]) M[r.id] = toChar(r);
   const W = { id: w.id, atk: { ch: w.atk_ch }, def: { ch: w.def_ch, bot: w.def_bot || null }, starts: Date.parse(w.starts_at),
     signups: (S || []).map((s) => ({ cid: s.char_id, side: s.side })) };
+  CHARS = M;                       // innentől nincs várakozás a harc végéig
   const result = resolveWar(W);
+  // ha volt harcra kész jelentkező, de egyikük sem került a harcba, nem mentünk hibás eredményt: a következő hívás újraszámolja
+  const ready = (side, lead) => rows.some((r) => !r.suspect && r.data && r.data.stats && r.id === lead) || (S || []).some((s) => s.side === side && M[s.char_id] && M[s.char_id].stats);
+  if (!result.A.length && !result.D.length && ready("a", w.atk_ch)) return J({ error: "A céhharc számítása nem sikerült, újrapróbáljuk." }, 503);
   const { data: up, error: ue } = await admin.from("guild_wars").update({ status: "done", result }).eq("id", w.id).eq("status", "pending").select("result");
   if (ue) throw ue;
   if (!up || !up.length) { const { data: again } = await admin.from("guild_wars").select("result").eq("id", w.id).maybeSingle(); return J({ result: again && again.result }); }

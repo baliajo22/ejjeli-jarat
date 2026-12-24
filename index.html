@@ -7657,10 +7657,13 @@ function kutCard(){ if(!gOnline()) return `<section class="card"><p class="muted
   return h; }
 async function gwResolveLocal(w){
   const S=w.signups||[], seed=gwSeed(w); gwAt=w.starts;
-  if(typeof gwPrefetch==='function') await gwPrefetch([w.atk.ch,w.def.ch,...S.map(s=>s.cid)].filter(Boolean));
+  if(typeof gwPrefetch==='function') { const ids=[w.atk.ch,w.def.ch,...S.map(s=>s.cid)].filter(Boolean); await gwPrefetch(ids);
+    // ha a harcolók adatai nem jöttek le (pl. megszakadt a net), nem írunk hibás 0:0-t: a következő belépő játékos újraszámolja
+    if(gRankOnline()&&[...new Set(ids)].filter(c=>!realData(c)).length>Math.max(0,Math.floor(ids.length*.1))){ console.warn('gw: hiányzó harcosok'); gwAt=0; return; } if(gRankOnline()&&!realData(w.atk.ch)){ gwAt=0; return; } }
   const r=withSeed(seed,()=>{ const A=gwSide(w.atk.ch,[w.atk.ch,...S.filter(s=>s.side==='a').map(s=>s.cid)]);
     const D=w.def.bot?gwBots(w.def.bot):gwSide(w.def.ch,S.filter(s=>s.side==='d').map(s=>s.cid));
     return {A:A.map(gwSnap),D:D.map(gwSnap)}; });
+  if(!r.A.length&&!r.D.length&&S.length&&gRankOnline()){ gwAt=0; return; }
   const duels=withSeed(seed+1,()=>gwRelay(r.A,r.D));
   const atkWon=!r.D.length?r.A.length>0:duels.length?duels[duels.length-1].win&&duels.filter(d=>d.win).length>=r.D.length:false;
   const res={...r,atkWon,w:duels.filter(d=>d.win).length,l:duels.filter(d=>!d.win).length,empty:!r.D.length};
