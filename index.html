@@ -1964,7 +1964,15 @@ html[lang=en] .logo::after{content:"Budapest";display:block;margin-top:8px;font-
 .ejf-vars{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.ejf-var{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border-radius:12px;border:1px solid var(--line);background:radial-gradient(circle at 50% 35%,rgba(120,50,220,.35),rgba(14,8,28,.8));color:inherit;font:inherit;font-size:11.5px;font-weight:700;cursor:pointer}
 .ejf-var img{width:72px;height:72px}.ejf-var.on{border-color:#c49bff;box-shadow:0 0 0 2px rgba(196,155,255,.4),0 0 16px rgba(150,70,255,.5)}
 .ejf-go{width:100%;margin-top:10px;justify-content:center}.ejf-go img.pic{width:22px;height:22px;margin-right:4px}
-.ejf-lord .port{animation:ejfLord 2.6s ease-in-out infinite}.doll.ejf-lord .doll-port{animation:ejfLord 2.6s ease-in-out infinite}
+.pw.ejf-lord .port{animation:ejfLord 2.6s ease-in-out infinite}.doll.ejf-lord .port.doll-port{filter:drop-shadow(0 0 3px #d9a8ff) drop-shadow(0 0 11px rgba(176,84,255,.95))}
+/* az Éjszaka Ura: lila fényudvar a hős mögött (csak átlátszóság és méret mozog, így telefonon is könnyű) */
+.doll.ejf-lord :is(.doll-pw,.doll-live){position:relative;isolation:isolate}
+.doll.ejf-lord :is(.doll-pw,.doll-live)::before,.doll.ejf-lord :is(.doll-pw,.doll-live)::after{content:'';position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
+.doll.ejf-lord :is(.doll-pw,.doll-live)::before{inset:-12% -14%;background:radial-gradient(circle,rgba(214,150,255,.95) 0,rgba(168,70,255,.8) 34%,rgba(120,40,230,.35) 54%,transparent 70%);animation:lordHalo 2.6s ease-in-out infinite}
+.doll.ejf-lord :is(.doll-pw,.doll-live)::after{inset:-2% -4%;border:2px solid rgba(222,170,255,.75);box-shadow:0 0 16px rgba(176,84,255,.9),inset 0 0 16px rgba(176,84,255,.7);animation:lordRing 2.6s ease-out infinite}
+@keyframes lordHalo{0%,100%{opacity:.6;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
+@keyframes lordRing{0%{opacity:0;transform:scale(.8)}35%{opacity:.8}100%{opacity:0;transform:scale(1.18)}}
+@media (prefers-reduced-motion:reduce){.doll.ejf-lord :is(.doll-pw,.doll-live)::before,.doll.ejf-lord :is(.doll-pw,.doll-live)::after{animation:none}}
 @keyframes ejfLord{0%,100%{filter:drop-shadow(0 0 6px rgba(150,70,255,.6))}50%{filter:drop-shadow(0 0 18px rgba(170,90,255,.95))}}
 /* Éjszakai bérlet */
 .mg-card.pass-card.no-anim{animation:none!important}
@@ -2384,7 +2392,7 @@ html.winter [data-act="skip"] svg,html.winter [data-act="gwskip"] svg{color:#244
   .port.fr::after,.dollframe.fr,.fr-neon::after,.itile.t4::after,.ejf-drop,.overlay.bf .hpin i::before,html.winter .overlay .sheet.wrap.has-bg::after{animation:none!important}
   .chest-banner,.sk-tier.pick .sk-opt,.lday.today,.nh-sclaim,.btn.pulse,.ejf-btn{animation:ctaBeat 1.6s ease-in-out infinite!important}
   html body .mg-chip .ejf-new,html body .tab .dot.ejf-dot{animation:dotBeat 1.6s ease-in-out infinite!important}
-  .ejf-lord .port,.doll.ejf-lord .doll-port{animation:none!important;filter:drop-shadow(0 0 12px rgba(170,90,255,.85))}
+  .pw.ejf-lord .port{animation:none!important;filter:drop-shadow(0 0 12px rgba(170,90,255,.85))}
   .ea-new{animation:eaNew .9s cubic-bezier(.2,1.5,.4,1) 2.15s forwards!important}
   .ff-stone{animation:ffStone .8s cubic-bezier(.2,1.4,.4,1) 1.35s forwards!important}
   .pass-tk-stone{animation:tkStoneO 5s ease-in-out infinite!important}
@@ -5989,7 +5997,7 @@ function renderInspect(){
   $('#overlay-root').innerHTML=`<div class="overlay" data-act="closeinsp"><div class="ins-card ins-wide" role="dialog" aria-label="${esc(x.name)}" data-act="noop">
     <button class="ins-x" data-act="closeinsp" aria-label="Bezárás">×</button>
     <div class="ins-grid"><div class="ins-l">
-    <div class="doll">${dollFrame(x)}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
+    <div class="doll${ejfCount(x.equip)>=9?' ejf-lord':''}">${dollFrame(x)}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
       <div class="doll-col">${DOLL_LEFT.map(slot).join('')}</div>
       <div class="doll-center"><div class="doll-pw">${portrait(artOf(x.cls,sexLook(x),x.name),'doll-port')}${petKeyOf(x)?`<div class="pet-sit">${petArt(petKeyOf(x))}</div>`:''}</div>
         <div><h2>${esc(x.name)}</h2>${founderBadge(x)}<div class="muted" style="font-size:13px">${x.level}. szintű ${c.name.toLowerCase()}</div>${curTitle(x)?`<div class="title-chip">${ic('trophy')}${esc(curTitle(x))}</div>`:''}
