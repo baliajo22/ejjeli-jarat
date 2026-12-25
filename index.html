@@ -787,7 +787,7 @@ body.modal-open{overflow:hidden}
 .trail.magic{background:radial-gradient(circle,#fff 0 25%,#9d8bff 55%,transparent 75%)}
 .trail.shot{width:7px;height:7px;background:radial-gradient(circle,#fff 0 25%,#f2a33a 55%,transparent 75%)}
 .pw .ghost{position:absolute;inset:0;pointer-events:none;filter:grayscale(.4) brightness(1.4)}
-.crit-flash{position:absolute;inset:0;border-radius:14px;background:radial-gradient(circle,rgba(255,255,255,.95),rgba(255,230,160,.6) 45%,transparent 75%);z-index:5;pointer-events:none}
+.crit-glow{position:absolute;inset:-6px;border-radius:18px;box-shadow:0 0 0 3px #ffcf6b,0 0 26px 6px rgba(242,163,58,.75);z-index:5;pointer-events:none;opacity:0}.hit-tint{position:absolute;inset:0;border-radius:14px;background:#e0372c;z-index:4;pointer-events:none;opacity:0}
 .acct-more{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 18px;font-size:13px}
 .acct-more a,.linkbtn{color:var(--muted);text-decoration:underline;text-underline-offset:3px;background:none;border:0;padding:4px 0;font:inherit;cursor:pointer}
 .linkbtn.danger{color:var(--bad)}
@@ -990,7 +990,6 @@ img.tile-pic{width:78%;height:78%;object-fit:contain}
 .overlay.bf .float.crit{font-size:clamp(34px,5vw,60px)}
 .bf-banner{position:absolute;left:50%;top:42%;z-index:30;opacity:0;pointer-events:none;white-space:nowrap;font:400 clamp(40px,8vw,104px)/1 var(--f-display);letter-spacing:.04em;color:#ffcf6b;-webkit-text-stroke:3px #2a0d00;paint-order:stroke fill;text-shadow:0 8px 0 rgba(0,0,0,.4),0 0 40px #f2a33a88;transform:translate(-50%,-50%)}
 .bf-banner.end.win{color:#ffd85a}.bf-banner.end.lose{color:#ff6b5a;text-shadow:0 8px 0 rgba(0,0,0,.4),0 0 40px #ff3b2a88}
-.bf-flash{position:absolute;inset:0;z-index:25;opacity:0;pointer-events:none}
 .bf-logbtn{display:none}
 .overlay.bf .bf-logbtn{display:inline-flex;align-self:center;align-items:center;gap:6px;background:rgba(8,9,16,.6);border:1px solid #cfe6ff44;color:#e8e2d4;border-radius:999px;padding:5px 14px;font:inherit;font-size:13px;cursor:pointer;z-index:2}
 .overlay.bf .fighter .bar{height:auto!important;aspect-ratio:1383/207;background:none!important;box-shadow:none!important;border-radius:0!important;overflow:visible!important;width:100%;max-width:440px}
@@ -2408,9 +2407,10 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .w4 .kz-fx i{width:9px;height:9px;background:none;border:2px solid #b8fff3}
 .w5 .kz-fx i{width:70px;height:2px;border-radius:2px;background:linear-gradient(270deg,transparent,#fff);animation:kzMet var(--d) ease-in var(--l) infinite}@keyframes kzMet{0%,70%{transform:rotate(-24deg) translateX(160px);opacity:0}76%{opacity:1}100%{transform:rotate(-24deg) translateX(-260px);opacity:0}}
 .bs-kz{position:absolute;inset:0;overflow:hidden;background:#0a0c18}.bs-im{position:absolute;inset:-3%;background:50% 60%/cover no-repeat;animation:bsZoom 24s ease-in-out infinite alternate}@keyframes bsZoom{to{transform:scale(1.06)}}
-.bs-kz .kz-fx{height:100%;z-index:1}.kz-vf{position:absolute;inset:0;height:min(100%,470px);z-index:-1;pointer-events:none;background:radial-gradient(70% 90% at 58% 0,rgba(170,225,255,.6),transparent 75%);opacity:0;animation:kzFlash 9s linear infinite}.bs-kz .kz-vf{height:auto;z-index:1}@keyframes kzFlash{0%,61%,63.5%,66%,100%{opacity:0}62%{opacity:.4}64.5%{opacity:.2}}
+.bs-kz .kz-fx{height:100%;z-index:1}
 .overlay.bf .b-bg:has(.bs-kz)::after{background:linear-gradient(180deg,rgba(8,9,18,.34) 0,transparent 26%,rgba(8,9,18,.12) 58%,rgba(8,9,16,.8) 100%)}.kz-stage.w1::before{background:linear-gradient(180deg,rgba(40,14,30,.78),rgba(40,14,30,.42) 150px,rgba(20,8,20,.5) 340px,transparent 520px)}
-@media (prefers-reduced-motion:reduce){.kz-vf,.bs-im{animation:none}}
+@media (prefers-reduced-motion:reduce){.bs-im{animation:none}}
+@media (max-width:899px){.bs-im{animation:none}}
 .kz-stage.shut .kz-bg{filter:grayscale(.9) brightness(.55) blur(2px)}
 .kz-card{padding:0!important;overflow:hidden!important;gap:0!important;opacity:1!important}
 .kz-ct{position:relative;isolation:isolate;padding:16px 16px 12px}.kz-ct::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(10,12,26,.35),rgba(10,12,26,.92)),var(--im) 60% 25%/cover}
@@ -3352,7 +3352,7 @@ const QBG={"Liftakna-sárkány": "UklGRg54AABXRUJQVlA4IAJ4AACQXQKdASrQAtwBPpFEnU
 function questScene(title){ if(QBG[title]) return `<img class="bgpic qscene" src="data:image/webp;base64,${QBG[title]}" alt="" decoding="async">`; if(!SCN[title]&&QUESTS.some(q=>q[1]===title&&q[4])) return bgPic('skyline'); const f=SCN[title]||SCN['Villamosdémon']; return svg(`<g stroke="none">${f()}</g>`,'0 0 360 200','preserveAspectRatio="xMidYMid slice"'); }
 /* harc háttere: küldetésnél a helyszín, máskor a hely jellegű kép */
 let BATTLE_BG=null;
-function battleScene(k){ if(k&&k.startsWith('q:')) return questScene(k.slice(2)); if(k&&k.startsWith('kz:')){ const w=+k.slice(3)||0; return `<div class="bs-kz w${w}" style="--c:${KZ[w].c}"><div class="bs-im" style="background-image:${kzIm(w)}"></div>${w===3?'<div class="kz-vf"></div>':''}<div class="kz-fx">${kzFxI(16)}</div></div>`; } if(k==='kazamata') return bgPic('kazamata'); if(k==='mely') return bgPic(BG_IMG.mely?'mely':'kazamata'); if(k==='ceh') return bgPic('ceh'); if(k==='varos') return bgPic('skyline'); return bgPic('arena'); }
+function battleScene(k){ if(k&&k.startsWith('q:')) return questScene(k.slice(2)); if(k&&k.startsWith('kz:')){ const w=+k.slice(3)||0; return `<div class="bs-kz w${w}" style="--c:${KZ[w].c}"><div class="bs-im" style="background-image:${kzIm(w)}"></div><div class="kz-fx">${kzFxI(16)}</div></div>`; } if(k==='kazamata') return bgPic('kazamata'); if(k==='mely') return bgPic(BG_IMG.mely?'mely':'kazamata'); if(k==='ceh') return bgPic('ceh'); if(k==='varos') return bgPic('skyline'); return bgPic('arena'); }
 function arenaFightSvg(){ const r=seeded(71); let crowd=''; for(let row=0;row<4;row++) for(let x=-6;x<370;x+=11+row){ const y=54+row*16+r()*3; crowd+=`<circle cx="${x+r()*4}" cy="${y}" r="${4.2+row*.5}" fill="${['#0d0e18','#141526','#1a1b30','#202238'][row]}"/><rect x="${x-6}" y="${y+4}" width="12" height="10" rx="4" fill="${['#0d0e18','#141526','#1a1b30','#202238'][row]}"/>`; }
   let flashes=''; for(let i=0;i<9;i++) flashes+=`<circle cx="${r()*360}" cy="${50+r()*60}" r="1.6" fill="#fff" opacity="${.5+r()*.5}"/>`;
   return svg(`<g stroke="none">${scnSky('#0b0c16','#1a1530')}
@@ -7111,7 +7111,7 @@ function openBattle(a,b,res,rewardsHtml){
   if(res&&!res.replay&&EJF_DROP){ rewardsHtml=EJF_DROP+(rewardsHtml||''); res.ejfDrop=1; } EJF_DROP='';
   if(state&&a&&a.name===state.name&&!res.replay){ let c=0,dg=0,bl=0; for(const e of res.log){ if(e.side===0&&e.crit) c++; if(e.side===1&&e.dodge) dg++; if(e.side===1&&e.block) bl++; } track('crit',c); track('dodge',dg); track('block',bl); save(); }
   battle={a,b,res,i:0,rewardsHtml,timer:null}; const bgk=BATTLE_BG; BATTLE_BG=null;
-  $('#overlay-root').innerHTML=`<div class="overlay bf" role="dialog" aria-label="Harc"><div class="sheet wrap has-bg"><div class="bf-flash" aria-hidden="true"></div><div class="bf-banner" aria-hidden="true"></div><div class="b-bg" aria-hidden="true">${battleScene(bgk)}</div>
+  $('#overlay-root').innerHTML=`<div class="overlay bf" role="dialog" aria-label="Harc"><div class="sheet wrap has-bg"><div class="bf-banner" aria-hidden="true"></div><div class="b-bg" aria-hidden="true">${battleScene(bgk)}</div>
     <div class="versus">
       <div class="fighter" id="fa"><div class="pw${a.lord?' ejf-lord':''}">${portrait(a.art,frc(a))}${petIc(a)}</div><b>${esc(a.name)}${lvTxt(a)}</b><div class="bar hp"><span class="hpin"><u class="lag" id="la"></u><i id="ha" style="width:100%"></i></span><span class="hptxt" id="hta">${a.hp}/${a.hp}</span></div><span class="hpnum mono with-ic">${ic('con','ic-hp')}<span id="hna">${a.hp}/${a.hp}</span></span></div>
       <span class="vs"><b>VS</b></span><div class="bf-ground" aria-hidden="true"></div>
@@ -7140,7 +7140,11 @@ async function stepBattle(){
 function bfPos(b){ const sh=b&&b.closest('.sheet'), pw=$('#fa .port'); if(!sh||!pw) return; const r=sh.getBoundingClientRect(), q=pw.getBoundingClientRect(); b.style.top=(q.top-r.top+q.height*.5)+'px'; }
 function bfBanner(text,cls){ const b=$('.bf-banner'); if(!b||RM) return; bfPos(b); b.className='bf-banner '+(cls||''); b.textContent=text; b.getAnimations().forEach(a=>a.cancel());
   b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(2.2) rotate(-6deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(-6deg)',offset:.22},{opacity:1,transform:'translate(-50%,-50%) scale(1.04) rotate(-6deg)',offset:.75},{opacity:0,transform:'translate(-50%,-50%) scale(.9) rotate(-6deg)'}],{duration:cls==='end'?1e9:900,easing:'cubic-bezier(.2,.8,.3,1)',fill:'forwards'}); }
-function bfFlash(col){ const f=$('.bf-flash'); if(!f||RM) return; f.style.background=col||'#fff'; f.animate([{opacity:.3},{opacity:0}],{duration:220,fill:'forwards'}); }
+// kritikus találat: nincs teljes képernyős villanás és rázás; a fény csak a portrén, halványan, és gyors ütéseknél sem torlódik
+let CRIT_AT=0; const bfSmall=()=>matchMedia('(max-width:899px)').matches;
+function critFx(dp){ const t=performance.now(); if(t-CRIT_AT<1300) return; CRIT_AT=t; bfBanner(HT('KRITIKUS!','CRITICAL!'),'crit');
+  const g=document.createElement('div'); g.className='crit-glow'; dp.appendChild(g); g.animate([{opacity:0},{opacity:.7,offset:.3},{opacity:0}],{duration:700,easing:'ease-in-out',fill:'forwards'}).onfinish=()=>g.remove();
+  if(!bfSmall()) $('.versus')?.animate([{transform:'none'},{transform:'translate(4px,-2px)'},{transform:'translate(-3px,2px)'},{transform:'none'}],{duration:260}); }
 function floatText(pw,text,cls){
   const s=document.createElement('span'); s.className='float '+cls; s.textContent=text; pw.appendChild(s);
   s.animate([{transform:'translate(-50%,6px) scale(.6)',opacity:0},{transform:'translate(-50%,-14px) scale(1.15)',opacity:1,offset:.25},{transform:'translate(-50%,-50px) scale(1)',opacity:0}],{duration:RM?700:1000,easing:'ease-out'}).onfinish=()=>s.remove();
@@ -7257,10 +7261,9 @@ async function playFx(e){
   } else {
     floatText(dp,`−${e.dmg}${e.crit?' KRIT!':''}`,e.crit?'crit':'dmg');
     if(!RM){
-      dPort.animate([{transform:'none',filter:'none'},{transform:`translateX(${dir*8}px) rotate(${dir*5}deg)`,filter:'brightness(1.6) sepia(1) hue-rotate(-50deg) saturate(5)',offset:.2},{transform:`translateX(${-dir*5}px)`,offset:.5},{transform:'none',filter:'none'}],{duration:380});
-      if(e.crit){ const fl=document.createElement('div'); fl.className='crit-flash'; dp.appendChild(fl); fl.animate([{opacity:.85},{opacity:0}],{duration:260,fill:'forwards'}).onfinish=()=>fl.remove(); }
-      if(e.crit){ bfBanner(HT('KRITIKUS!','CRITICAL!'),'crit'); bfFlash(e.side?'#ff5a4e':'#fff3c4'); }
-      if(e.crit) $('.sheet').animate([{transform:'none'},{transform:'translate(5px,-3px)'},{transform:'translate(-5px,3px)'},{transform:'translate(3px,0)'},{transform:'none'}],{duration:300});
+      dPort.animate([{transform:'none'},{transform:`translateX(${dir*8}px) rotate(${dir*5}deg)`,offset:.2},{transform:`translateX(${-dir*5}px)`,offset:.5},{transform:'none'}],{duration:380});
+      { const h=document.createElement('div'); h.className='hit-tint'; dp.appendChild(h); h.animate([{opacity:0},{opacity:.38,offset:.25},{opacity:0}],{duration:380,easing:'ease-out',fill:'forwards'}).onfinish=()=>h.remove(); }
+      if(e.crit) critFx(dp);
     }
   }
 }
@@ -7314,8 +7317,8 @@ function endBattle(){
   loseEl.querySelector('.port').classList.add('ko');
   loseEl.querySelector('.pw').insertAdjacentHTML('beforeend','<span class="ko-stamp">K.O.</span>');
   winEl.querySelector('.port').classList.add('win');
-  sfx('ko'); setTimeout(()=>sfx(B.res.win?'win':'lose'),280); if(B.res.ejfDrop) setTimeout(()=>sfx('special'),900); { const m=B.rewardsHtml.match(/loot-card lr(\d)/); if(m&&+m[1]>=2){ setTimeout(()=>sfx('special'),750); if(+m[1]>=3) setTimeout(()=>bfFlash(+m[1]===4?'#ffd38a':'#e7b8ff'),650); } else if(m) setTimeout(()=>sfx('equip'),750); }
-  { const b=$('.bf-banner'); if(b&&!RM){ b.className='bf-banner end '+(B.res.win?'win':'lose'); bfPos(b); b.textContent=B.res.win?HT('GYŐZELEM!','VICTORY!'):HT('VERESÉG','DEFEAT'); b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(2.4) rotate(-6deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'}); if(B.res.win) bfFlash('#fff3c4'); } }
+  sfx('ko'); setTimeout(()=>sfx(B.res.win?'win':'lose'),280); if(B.res.ejfDrop) setTimeout(()=>sfx('special'),900); { const m=B.rewardsHtml.match(/loot-card lr(\d)/); if(m&&+m[1]>=2){ setTimeout(()=>sfx('special'),750); } else if(m) setTimeout(()=>sfx('equip'),750); }
+  { const b=$('.bf-banner'); if(b&&!RM){ b.className='bf-banner end '+(B.res.win?'win':'lose'); bfPos(b); b.textContent=B.res.win?HT('GYŐZELEM!','VICTORY!'):HT('VERESÉG','DEFEAT'); b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(2.4) rotate(-6deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'}); } }
   $('#bend').innerHTML=`<div class="result ${B.res.win?'win':'lose'}">${B.res.win?'Győzelem!':'Vereség'}</div><div class="rewards">${B.rewardsHtml}</div><button class="btn primary" data-act="closebattle">Tovább</button>`;
   if(B.res.win) setTimeout(()=>coinBurst($('#bend .result')),120);
 }
@@ -7718,7 +7721,7 @@ async function gwReplay(id){ const w=GW.wars.find(x=>String(x.id)===String(id));
   openGuildBattle({name:them.name,emblem:them.emblem},duels,won,rw,mine.length,theirs.length,mine,theirs,{name:me.name,emblem:me.emblem}); }
 
 /* ---- UI ---- */
-function gwRoster(w,side){ const S=(w.signups||[]).filter(s=>s.side===side), ch=side==='a'?w.atk.ch:w.def.ch, L=ch?(ch===state.cid?state:realData(ch)):null;
+function gwRoster(w,side){ const S=(w.signups||[]).filter(s=>s.side===side).map(s=>s.cid===state.cid?{...s,level:state.level}:s), ch=side==='a'?w.atk.ch:w.def.ch, L=ch?(ch===state.cid?state:realData(ch)):null;
   const botM=L&&L.guild&&!botsOff()?L.guild.members.filter(m=>!m.real).map(m=>({name:m.name,cls:m.cls,level:guildBotLvl(L)})):[];
   const bots=botM.length?botM.map(m=>m.level):(side==='d'&&w.def.bot?Array.from({length:w.def.bot.size},()=>Math.max(1,w.def.bot.lvl+w.def.bot.off)):[]);
   const lv=[...S.map(s=>s.level||1),...bots], n=lv.length, sum=lv.reduce((a,b)=>a+b,0);
@@ -7731,7 +7734,7 @@ function gwSides(w,mineSide){ const A=gwRoster(w,'a'), D=gwRoster(w,'d'), col=(s
   return `<details class="gw-det" data-w="${w.id}" ${GW_OPEN.has(String(w.id))?'open':''}><summary><span class="with-ic">${ic('user')}Kik harcolnak?</span><span class="note mono">${A.n} támadó · ${D.n} védő</span></summary><div class="gw-sides">${col('a',A,w.atk.name)}${col('d',D,w.def.name)}</div></details>${A.n&&D.n?`<div class="gw-bal ${favA>0?'up':favA<0?'down':''}">${favA>0?`▲ Ti vagytok erősebbek a szintek alapján (+${favA})`:favA<0?`▼ Ők erősebbek a szintek alapján (${favA})`:'≈ A két oldal szintre egyforma'}</div>`:''}`; }
 const gEmb=(e,lc)=>`<div class="g-emb"${lc?` data-act="viewguild" data-id="${lc}"`:''}>${svg(emblemSvg(e))}</div>`;
 const gLong=n=>String(n||'').split(/\s+/).some(x=>x.length>9)?' class="long"':'';
-const gwRules=()=>`<details class="gw-det" data-w="rules" ${GW_OPEN.has('rules')?'open':''}><summary><span class="with-ic">${ic('fight')}Hogyan működik a céhharc?</span></summary><p class="note" style="margin:0;padding:0 12px 12px">Hadüzenet után 12 órátok van jelentkezni, a megtámadott céhnek pedig védekezni. Váltóharc: a gyengébbek kezdenek, a győztes a megmaradt életével küzd tovább a következő ellenféllel, amíg el nem esik. Az a céh nyer, amelyiknek utoljára marad talpon harcosa.</p></details>`;
+const gwRules=()=>`<details class="gw-det" data-w="rules" ${GW_OPEN.has('rules')?'open':''}><summary><span class="with-ic">${ic('fight')}Hogyan működik a céhharc?</span></summary><p class="note" style="margin:0;padding:0 12px 12px">Hadüzenet után 12 órátok van jelentkezni, a megtámadott céhnek pedig védekezni. Váltóharc: a gyengébbek kezdenek, a győztes a megmaradt életével küzd tovább a következő ellenféllel, amíg el nem esik. Az a céh nyer, amelyiknek utoljára marad talpon harcosa.</p><p class="note" style="margin:0;padding:0 12px 12px">${HT('A jelentkezés után is érdemes fejlődni: mindenki azzal a szinttel, felszereléssel és képességekkel harcol, amije a harc kezdetekor van.','Keep improving after you sign up: everyone fights with the level, gear and skills they have when the war starts.')}</p></details>`;
 function gwCrew(w,side){ const S=(w.signups||[]).filter(x=>x.side===side).sort((a,b)=>(b.level||0)-(a.level||0)), n=gwRoster(w,side).n;
   return `<div>${S.slice(0,4).map(x=>portrait(artOf(x.cls,x.sex,x.name))).join('')}<em>${n?(n>Math.min(4,S.length)&&S.length?`+${n-Math.min(4,S.length)}`:S.length?'':`${n} fő`):'Még senki'}</em></div>`; }
 function gwCard(w,side){ const left=w.starts-now(), mine=side==='a', signed=gwSigned(w,side), lead=w.atk.ch===state.cid&&mine, other=mine?w.def:w.atk, me=mine?w.atk:w.def, os=mine?'d':'a';
@@ -7795,7 +7798,7 @@ function openGuildBattle(e,duels,won,rw,nA,nB,allA,allB,left){
   duels.forEach(d=>{ if(!mine.includes(d.a)) mine.push(d.a); if(!theirs.includes(d.b)) theirs.push(d.b); });
   battle={guild:true,e,duels,won,rw,k:-1,alive:[nA,nB],mine,theirs,i:0,timer:null,ended:true,a:duels[0].a,b:duels[0].b,res:duels[0].res,rewardsHtml:''};
   const kb=!!e.kut, side=(k,o)=>`<div class="fighter${k==='b'?' right':''}" id="f${k}"><div class="pw"></div><b id="fn${k}"></b><div class="bar hp"${k==='b'?' style="--ok:var(--bad)"':''}><span class="hpin"><u class="lag" id="l${k}"></u><i id="h${k}"></i></span><span class="hptxt" id="ht${k}"></span></div><span class="hpnum mono with-ic">${ic('con','ic-hp')}<span id="hn${k}"></span></span></div>`;
-  $('#overlay-root').innerHTML=`<div class="overlay bf gwb${kb?' kutb':''}" role="dialog" aria-label="Céhharc"><div class="sheet wrap has-bg"><div class="bf-flash" aria-hidden="true"></div><div class="bf-banner" aria-hidden="true"></div><div class="b-bg" aria-hidden="true">${battleScene(kb?'mely':'arena')}</div>
+  $('#overlay-root').innerHTML=`<div class="overlay bf gwb${kb?' kutb':''}" role="dialog" aria-label="Céhharc"><div class="sheet wrap has-bg"><div class="bf-banner" aria-hidden="true"></div><div class="b-bg" aria-hidden="true">${battleScene(kb?'mely':'arena')}</div>
     <div class="gw-head"><div class="g-emb sm">${svg(emblemSvg(g.emblem))}</div><div class="gw-score"><span id="gw-w">${nA}</span><i>:</i><span id="gw-l">${nB}</span></div><div class="g-emb sm">${svg(emblemSvg(e.emblem))}</div></div>
     <div class="gw-names"><b>${esc(g.name)}</b><span id="gw-round">talpon maradt</span><b>${esc(e.name)}</b></div>
     <div class="versus">${side('a')}<span class="vs"><b>VS</b></span><div class="bf-ground" aria-hidden="true"></div>${side('b')}</div>
@@ -8337,6 +8340,8 @@ async function gwFetch(){ if(!SB||!ONLINE.user||!state) return; const ch=guildCh
   for(const r of rs){ if(r.error){ console.warn(r.error); continue; } for(const row of r.data||[]) m.set(row.id,gwRow(row)); }
   const ids=[...m.keys()];
   if(ids.length){ const data=await gwSignupsOf(ids); for(const s of data){ if(s.created_at&&Date.parse(s.created_at)>Date.now()+5*60e3) continue; const w=m.get(s.war_id); if(w) w.signups.push({cid:s.char_id,side:s.side,name:s.name,cls:s.cls,sex:s.sex,level:s.level}); } }
+  { const mine=[...m.values()].filter(w=>w.status==='pending'&&(w.atk.ch===ch||w.def.ch===ch||w.signups.some(s=>s.cid===state.cid))), cs=[...new Set(mine.flatMap(w=>w.signups.map(s=>s.cid)))];
+    if(cs.length){ const {data,error}=await SB.from('characters').select('id,level').in('id',cs.slice(0,300)); if(!error){ const L=new Map((data||[]).map(r=>[r.id,r.level])); for(const w of mine) for(const s of w.signups) s.level=s.cid===state.cid?state.level:L.get(s.cid)||s.level; } } }
   GW.wars=[...m.values()]; GW.at=now(); }
 async function gwInsert(war){ const {data,error}=await SB.from('guild_wars').insert({atk_ch:war.atk.ch,atk_name:war.atk.name,atk_emblem:war.atk.emblem,def_ch:war.def.ch,def_name:war.def.name,def_emblem:war.def.emblem,def_bot:war.def.bot||null,starts_at:new Date(war.starts).toISOString()}).select('*').single();
   if(error){ gwErr(error); return null; } const w=gwRow(data); GW.wars.push(w); return w; }
