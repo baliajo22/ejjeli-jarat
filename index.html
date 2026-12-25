@@ -2374,7 +2374,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .kz-ch b{font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kz-ch small{display:block;font-size:11px;opacity:.75}.kz-ch>div{min-width:0;max-width:100%}.kz-ch b{display:block}
 .kz-main{display:grid;gap:16px;align-items:start}
 .kz-stage{position:relative;isolation:isolate;overflow:hidden;border-radius:24px;border:1px solid color-mix(in srgb,var(--c) 45%,transparent);background:repeating-radial-gradient(ellipse 90% 60% at 30% 78%,transparent 0 34px,color-mix(in srgb,var(--c) 8%,transparent) 34px 36px),linear-gradient(180deg,var(--d1),var(--d2));padding-bottom:14px}
-.kz-bg{position:absolute;inset:0 0 auto;height:min(100%,470px);z-index:-2;background-size:cover;background-position:50% 0;-webkit-mask-image:linear-gradient(#000 60%,transparent);mask-image:linear-gradient(#000 60%,transparent)}
+.kz-bg{position:absolute;inset:0 0 auto;height:min(100%,470px);z-index:-2;background-size:cover;background-position:50% 0}.kz-bg::after{content:'';position:absolute;inset:55% 0 -1px;background:linear-gradient(transparent,var(--d2))}
 .kz-stage::before{content:'';position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,rgba(6,7,18,.62),rgba(6,7,18,.12) 130px,rgba(6,7,18,.45) 340px,transparent 520px);pointer-events:none}
 .kz-hd{position:relative;padding:18px 54px 0 20px;text-shadow:0 1px 8px #000,0 0 2px #000}
 .kz-hd small{font:700 12px var(--f-body);letter-spacing:.14em;text-transform:uppercase;color:var(--c)}
@@ -2408,7 +2408,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .w4 .kz-fx i{width:9px;height:9px;background:none;border:2px solid #b8fff3}
 .w5 .kz-fx i{width:70px;height:2px;border-radius:2px;background:linear-gradient(270deg,transparent,#fff);animation:kzMet var(--d) ease-in var(--l) infinite}@keyframes kzMet{0%,70%{transform:rotate(-24deg) translateX(160px);opacity:0}76%{opacity:1}100%{transform:rotate(-24deg) translateX(-260px);opacity:0}}
 .bs-kz{position:absolute;inset:0;overflow:hidden;background:#0a0c18}.bs-im{position:absolute;inset:-3%;background:50% 60%/cover no-repeat;animation:bsZoom 24s ease-in-out infinite alternate}@keyframes bsZoom{to{transform:scale(1.06)}}
-.bs-kz .kz-fx{height:100%;z-index:1}.kz-vf{position:absolute;inset:0;height:min(100%,470px);z-index:-1;pointer-events:none;background:radial-gradient(70% 90% at 58% 0,rgba(170,225,255,.6),transparent 75%);opacity:0;animation:kzFlash 9s linear infinite}.bs-kz .kz-vf{height:auto;z-index:1}@keyframes kzFlash{0%,61%,63.5%,66%,100%{opacity:0}62%{opacity:.8}64.5%{opacity:.45}}
+.bs-kz .kz-fx{height:100%;z-index:1}.kz-vf{position:absolute;inset:0;height:min(100%,470px);z-index:-1;pointer-events:none;background:radial-gradient(70% 90% at 58% 0,rgba(170,225,255,.6),transparent 75%);opacity:0;animation:kzFlash 9s linear infinite}.bs-kz .kz-vf{height:auto;z-index:1}@keyframes kzFlash{0%,61%,63.5%,66%,100%{opacity:0}62%{opacity:.4}64.5%{opacity:.2}}
 .overlay.bf .b-bg:has(.bs-kz)::after{background:linear-gradient(180deg,rgba(8,9,18,.34) 0,transparent 26%,rgba(8,9,18,.12) 58%,rgba(8,9,16,.8) 100%)}.kz-stage.w1::before{background:linear-gradient(180deg,rgba(40,14,30,.78),rgba(40,14,30,.42) 150px,rgba(20,8,20,.5) 340px,transparent 520px)}
 @media (prefers-reduced-motion:reduce){.kz-vf,.bs-im{animation:none}}
 .kz-stage.shut .kz-bg{filter:grayscale(.9) brightness(.55) blur(2px)}
@@ -2432,7 +2432,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 @media (min-width:821px){main.wrap>.kaz-bar{max-width:1080px!important;flex-wrap:nowrap}.kaz-bar .mg-chip[data-t]{flex:1 1 0!important}}
 @media (min-width:1100px){.kz-main{grid-template-columns:minmax(0,1fr) 430px}.kz-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:14px;min-width:0}.kz-side>*{margin:0!important}.kz-ch{flex-direction:row;justify-content:center;gap:10px;text-align:left;font-size:15px}.kz-ch>div{min-width:0}.kz-ch b{display:block}.kz-rail::before{display:none}}
 @media (max-width:1099px){.kz-side{display:none}.kz-side.keep{display:flex;flex-direction:column;gap:14px}}
-@media (max-width:600px){.kz-rail{margin-inline:-6px;padding-inline:4px}.kz-ch{font-size:10.5px}.kz-ch>span{width:48px;height:48px}.kz-rail::before{top:36px}.kz-stage{margin-inline:-8px;border-radius:20px}.kz-hd{padding:16px 50px 0 16px}.kz-n b{font-size:11px}.kz-n small{font-size:10.5px}.kz-foe{grid-template-columns:104px 1fr}.kz-foe .port{width:104px;height:104px}.kz-fl{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.kz-fx i:nth-child(n+6){display:none}}
+@media (max-width:600px){.kz-rail{margin-inline:-6px;padding-inline:4px}.kz-ch{font-size:10.5px}.kz-ch>span{width:48px;height:48px}.kz-rail::before{top:36px}.kz-stage{margin-inline:-8px;border-radius:20px}.kz-hd{padding:16px 50px 0 16px}.kz-n b{font-size:11px}.kz-n small{font-size:10.5px}.kz-foe{grid-template-columns:104px 1fr}.kz-foe .port{width:104px;height:104px}.kz-fl{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.kz-fx i:nth-child(n+6){display:none}.ks-pit i:nth-child(even){display:none}.ks-pit i{box-shadow:none}}
 @media (prefers-reduced-motion:reduce){.kz-fx i,.kz-me>div,.kz-n.cur .kz-p::before,.kz.enter .kz-n,.kz-intro>div,.kz-intro section>*{animation:none!important}}
 /* ===== céh: főgonosz-aréna ===== */
 .rs{overflow:hidden;border-color:rgba(255,80,60,.55)!important}
@@ -5064,6 +5064,12 @@ function safGrid(){ if(!IS_SAFARI) return; const m=document.querySelector('main.
   kids.forEach((c,k)=>{ const [l,t,w]=pos[k]; c.dataset.sabs=1; c.style.position='absolute'; c.style.margin='0'; c.style.left=l+'px'; c.style.top=t+'px'; c.style.width=w+'px'; });
   try{ if(safGrid.ro) safGrid.ro.disconnect(); let first=true; safGrid.ro=new ResizeObserver(()=>{ if(first){ first=false; return; } cancelAnimationFrame(safGrid.raf); safGrid.raf=requestAnimationFrame(safGrid); }); for(const c of kids) safGrid.ro.observe(c); if(safGrid.mo) safGrid.mo.disconnect(); safGrid.mo=new MutationObserver(()=>{ cancelAnimationFrame(safGrid.raf); safGrid.raf=requestAnimationFrame(safGrid); }); safGrid.mo.observe(m,{childList:true}); for(const c of m.querySelectorAll('.kar-cols,.kc')) safGrid.mo.observe(c,{childList:true}); }catch(e){} }
 if(IS_SAFARI) addEventListener('resize',()=>{ clearTimeout(safGrid.t); safGrid.t=setTimeout(safGrid,150); });
+let PAGE_SIG=null, SOFT_T=0;
+function pageHtml(){ return renderHud() + `<main class="wrap">${nhStrip()}${({kocsma:renderKocsma,karakter:renderKarakter,bolt:renderBolt,arena:renderArena,kazamata:renderKazamata,ceh:renderCeh,rang:renderRang,terkep:renderTerkep,ered:renderEred,lakas:renderLakas})[view]()}</main>`; }
+// az óraállás önmagában nem számít változásnak, azt a másodpercenkénti frissítés úgyis átírja
+const pageSig=h=>view+'|'+h.replace(/\d+:\d\d(:\d\d)?/g,'');
+// háttérben érkezett adat: a gyorsan egymás után jövőket egyszerre, és csak valódi változásnál rajzoljuk ki
+function softRender(){ const v=view; clearTimeout(SOFT_T); SOFT_T=setTimeout(()=>{ if(!state||view!==v||battle||document.activeElement?.matches('input,textarea')) return; if(PAGE_SIG===pageSig(pageHtml())) return; const y=scrollY; render(); if(scrollY!==y) window.scrollTo(0,y); },250); }
 function render(){
   if(RENDER_VIEW!==view+'/'+boltTab){ RENDER_VIEW=view+'/'+boltTab; SLOT_ROT++; }
   applyWinter();
@@ -5075,7 +5081,7 @@ function render(){
   if(!state){ app.innerHTML=renderCreate(); syncViewBg(); return; }
   if(view==='terkep') view='karakter';
   { const vk=view+'/'+(view==='bolt'?boltTab:''); if(vk!==BUB_VIEW){ BUB_VIEW=vk; BUB.k=null; } }
-  app.innerHTML = renderHud() + `<main class="wrap">${nhStrip()}${({kocsma:renderKocsma,karakter:renderKarakter,bolt:renderBolt,arena:renderArena,kazamata:renderKazamata,ceh:renderCeh,rang:renderRang,terkep:renderTerkep,ered:renderEred,lakas:renderLakas})[view]()}</main>` + renderTabs();
+  { const h=pageHtml(); PAGE_SIG=pageSig(h); app.innerHTML = h + renderTabs(); }
   syncViewBg(); kocsmaCols(); cehCols(); muhelyCols(); kazFit(); addHelpBtn(); safGrid(); try{ if(view==='rang'&&RANG._v!=='rang') RANG.needC=true; RANG._v=view; rangCenter(); }catch(e){}
   // a karakterkép lélegző animációi ne induljanak újra minden frissítéskor (ettől „ugrott” a kép pl. edzéskor): mind az oldal betöltéséhez igazodik
   try{ const dl=document.querySelector('.doll-live'); if(dl&&dl.getAnimations) for(const an of dl.getAnimations({subtree:true})) an.startTime=0; }catch(e){}
@@ -6801,7 +6807,7 @@ async function loadSeen(cids){ cids=[...new Set(cids)].filter(c=>c&&state&&c!==s
   try{ const map={}; if(!SEEN.off){ const r=await SB.from('char_seen').select('char_id,seen').in('char_id',cids); if(r.error) SEEN.off=true; else (r.data||[]).forEach(x=>{ map[x.char_id]=Date.parse(x.seen); }); }
     const r2=await SB.from('characters').select('id,updated_at').in('id',cids); (r2.data||[]).forEach(x=>{ const t=Date.parse(x.updated_at); if(t&&(!map[x.id]||t>map[x.id])) map[x.id]=t; });
     const before=JSON.stringify(SEEN.map); Object.assign(SEEN.map,map); SEEN.at=now();
-    const ae=document.activeElement; if(before!==JSON.stringify(SEEN.map)&&view==='ceh'&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))) render();
+    const ae=document.activeElement; if(before!==JSON.stringify(SEEN.map)&&view==='ceh'&&!(ae&&/INPUT|TEXTAREA/.test(ae.tagName))) softRender();
   }catch(e){} SEEN.busy=false; }
 function seenInfo(cid){ const t=cid===(state&&state.cid)?now():SEEN.map[cid]; if(!t) return null; const d=Math.max(0,now()-t), m=Math.floor(d/60e3), h=Math.floor(d/3600e3), dd=Math.floor(d/86400e3);
   if(m<5) return {t:0,label:'Most aktív'}; if(m<60) return {t:0,label:`${m} perce`}; if(h<24) return {t:1,label:`${h} órája`}; if(dd>=7) return {t:3,label:'7+ napja'}; return {t:dd>=3?3:2,label:`${dd} napja`}; }
@@ -6999,11 +7005,11 @@ function kzWorld(wi,left){
   const nx=KZ[wi+1], gate=nx?`<button class="kz-n kz-gate ${nx.open()?'':'lock'}" data-act="kzw" data-w="${wi+1}" style="--i:${L.length};--gc:${nx.c};--im:${kzIm(wi+1)}"><span class="kz-p"><u></u>${nx.open()?'':`<i>${ic('lock')}</i>`}</span><b>${HT(nx.t[0],nx.t[1])}</b><small>${HT(`${KZ_ROM[wi+1]}. fejezet`,`Chapter ${KZ_ROM[wi+1]}`)}</small></button>`:'';
   const fx=[[8,40,5,0],[22,62,7,1.4],[37,30,6,3],[52,70,8,.7],[66,44,5.5,2.2],[78,66,7.5,4],[90,36,6.5,1.8],[14,78,6,3.4]].map(([x,y,d,l])=>`<i style="--x:${x}%;--y:${y}%;--d:${d}s;--l:${l}s"></i>`).join('');
   let next=''; if(!wide&&cur){ const fl=kzFl(cur); next=`<div class="kz-next"><button class="port-b" data-act="kzn" data-id="${cur.id}" aria-label="${esc(cur.name)}">${portrait(ENEMY_ART[cur.art[fl]])}</button><div><small>${cur.name} · ${fl+1}. emelet</small><b>${esc(cur.floors[fl])}</b><small class="with-ic">${ic('clock')}<span class="mono dcd" id="dcd">${left?fmtTime(left):'Most'}</span></small></div>${kzBtn(cur,left,1)}</div>`; }
-  return `<div class="kz-main"><section class="kz-stage w${wi} ${op?'':'shut'}" style="--c:${W.c};--d1:${W.d[0]};--d2:${W.d[1]}"><div class="kz-bg" style="background-image:${kzIm(wi)}" aria-hidden="true"></div>${op?`${wi===3?'<div class="kz-vf" aria-hidden="true"></div>':''}<div class="kz-fx" aria-hidden="true">${fx}</div>`:''}
+  return `<div class="kz-main"><section class="kz-stage w${wi} ${op?'':'shut'}" style="--c:${W.c};--d1:${W.d[0]};--d2:${W.d[1]}"><div class="kz-bg" style="background-image:${kzIm(wi)}" aria-hidden="true"></div>${op?`<div class="kz-fx" aria-hidden="true">${fx}</div>`:''}
     <div class="kz-hd"><small>${HT(`${KZ_ROM[wi]}. fejezet`,`Chapter ${KZ_ROM[wi]}`)}</small><h2>${HT(W.t[0],W.t[1])}</h2><p>${full?HT(W.e[0],W.e[1]):op?HT(W.p[0],W.p[1]):HT('Ide még nem vezet út. A köd mögött csak a körvonalak látszanak.','No road leads here yet. Only outlines show through the fog.')}</p><div class="kz-pg"><u><i style="width:${Math.round(100*n/L.length)}%"></i></u><span>${n}/${L.length} ${HT('zóna','zones')}</span></div></div>
     ${op?'':`<div class="kz-need">${ic('lock')}<span>${HT(W.n[0],W.n[1])}</span></div>`}${next}<div class="kz-map" data-w="${wi}">${nodes}${gate}</div></section><aside class="kz-side">${dungCard(sel,left)}</aside></div>`; }
 // a csomópontok helye és az út a tényleges szélességből számolódik; ha a hős előrelépett, végigsétál az új szakaszon
-function kazFit(){ const M=document.querySelector('.kz-map'); if(!M) return; const wi=+M.dataset.w, L=KZ[wi].L(), N=[...M.querySelectorAll('.kz-n')], W=M.clientWidth; if(!W) return;
+function kazFit(){ const M=document.querySelector('.kz-map'); if(!M) return; const wi=+M.dataset.w, L=KZ[wi].L(), N=[...M.querySelectorAll('.kz-n')], W=M.clientWidth; if(!W) return; kazFit.w=W; M.querySelectorAll(':scope>svg,:scope>.kz-me').forEach(e=>e.remove());
   const small=W<620, C=Math.max(3,Math.min(N.length>12?7:6,Math.floor(W/(small?84:138)))), cw=W/C, ps=small?Math.min(62,cw*.7):84, rh=small?126:150, top=ps*.62+12, P=N.map((e,i)=>{ const r=Math.floor(i/C), k=i%C; return {x:((r%2?C-1-k:k)+.5)*cw,y:top+r*rh+Math.sin(i*1.9+wi)*(small?5:11),r,d:r%2?-1:1}; });
   const H=P[P.length-1].r*rh+top+ps/2+52; M.style.height=H+'px'; M.style.setProperty('--cw',cw+'px'); M.style.setProperty('--ps',ps+'px'); N.forEach((e,i)=>{ e.style.left=P[i].x+'px'; e.style.top=P[i].y+'px'; });
   const seg=(a,b)=>a.r===b.r?`M${a.x} ${a.y}C${(a.x+b.x)/2} ${a.y} ${(a.x+b.x)/2} ${b.y} ${b.x} ${b.y}`:`M${a.x} ${a.y}C${a.x+a.d*cw*.6} ${a.y+12} ${b.x+a.d*cw*.6} ${b.y-12} ${b.x} ${b.y}`;
@@ -7020,7 +7026,7 @@ function kazFit(){ const M=document.querySelector('.kz-map'); if(!M) return; con
       const pn=N[T].querySelector('.kz-p'); pn.animate([{transform:'scale(.6)',filter:'grayscale(1) brightness(.4)'},{transform:'scale(1.3)',filter:'none',offset:.6},{transform:'scale(1)',filter:'none'}],{duration:650,delay:ms-150,fill:'backwards',easing:'ease-out'}); setTimeout(()=>{ if(M.isConnected) sfx('bell'); },ms-100); } }
   // új fejezet: egyszer lejátszott nyitókép (a Hajnalnak saját ablaka van)
   if(wi===kzFront()&&!S['i'+wi]&&state.level>=DUNGEON_UNLOCK){ S['i'+wi]=1; kzSaw(S); if(wi!==1&&!L.some(d=>kzFl(d)>0)&&!$('#overlay-root').innerHTML&&!SKIN_WIN) kzIntro(wi); } }
-if(typeof window!=='undefined'){ let W0=innerWidth; window.addEventListener('resize',()=>{ if(innerWidth===W0) return; W0=innerWidth; if(state&&view==='kazamata'&&kazTab==='kaz'&&!battle&&!$('#overlay-root').innerHTML) render(); }); }
+if(typeof window!=='undefined'){ let W0=innerWidth; window.addEventListener('resize',()=>{ if(innerWidth===W0) return; W0=innerWidth; clearTimeout(kazFit.t); kazFit.t=setTimeout(()=>{ const M=$('.kz-map'); if(!M||view!=='kazamata'||Math.abs(M.clientWidth-(kazFit.w||0))<2) return; if((M.clientWidth<620)!==(kazFit.w<620)&&!battle&&!$('#overlay-root').innerHTML) return render(); kazFit(); },200); }); }
 let kazTab='kaz';
 function kazBar(){ return `<div class="mg-bar kaz-bar" role="tablist">${[['kaz','Kazamaták','kazamata'],['boss','Főgonosz','fame'],['deep','A Mélység',state.level>=DEEP_LVL?'down':'lock'],...(xmasOn()?[['xmas','❄️ Fagyott Város','gift']]:[])].map(([k,l,i])=>`<button class="mg-chip ${kazTab===k?'on':''}" role="tab" data-act="kaztab" data-t="${k}" aria-selected="${kazTab===k}"><span class="mg-ic">${k==='kaz'?TAB_ICON.kazamata:ic(i)}</span>${l}${k==='boss'&&bossReady()?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`; }
 function renderKazamata(){
@@ -7609,7 +7615,7 @@ async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.bu
       const res=kutSum(L,lc,sigs); const ins=await SB.from('guild_deep_runs').insert({session:L,leader_ch:lc,floor:res.floor,result:res}).select('session,floor,result').maybeSingle();
       if(ins.data) KUT.runs[lc+'|'+L]=ins.data; else { const r2=await SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).eq('session',L).maybeSingle(); if(r2.data) KUT.runs[lc+'|'+L]=r2.data; }
       if(KUT.runs[lc+'|'+L]&&(!KUT.best[lc]||KUT.runs[lc+'|'+L].floor>KUT.best[lc].floor)) KUT.best[lc]={session:L,floor:KUT.runs[lc+'|'+L].floor}; }
-  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) render(); } }
+  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); } }
 async function kutSign(on){ const lc=kutLeader(), S=kutState(); if(KUT.T){ kutTSign(on?[state.cid]:[],on?null:state.cid); return; } if(!lc||!S.open) return toast(`Most nem lehet jelentkezni: szerdán és vasárnap ${KUT_OPEN}:00-tól másnap ${KUT_HOUR}:00-ig.`);
   const wt=typeof memberWait==='function'?memberWait():0; if(on&&wt>0) return toast(wt===Infinity?'Még nem vagy a céh tagja.':waitNote(wt));
   await flushCloud(); let r;
@@ -8234,7 +8240,7 @@ async function loadPlayers(){
     top.forEach(p=>{ p._top=1; }); let data=top.concat((ONLINE.more||[]).filter(p=>!top.some(q=>q.id===p.id))); ONLINE.myRank=null;
     const publish=data=>{ ONLINE.all=data.filter(p=>p.data&&p.data.stats&&(!p.suspect||p.user_id===ONLINE.user.id)); { let k=0; ONLINE.all.forEach(p=>{ if(p._top) p.rank=++k; }); } ONLINE.all.forEach(p=>{ p.sex=sexLook({...p.data,cls:p.cls})||'m'; }); ONLINE.players=ONLINE.all.filter(p=>p.user_id!==ONLINE.user.id); const me=data.find(p=>state&&p.id===state.cid); ONLINE.myRating=me?me.rating:1000; ONLINE.playersAt=now(); };
     // first load: show the top list right away (the challenge buttons!), the extra rank queries below only refine it
-    if(!ONLINE.playersAt){ publish(top); if((view==='arena'||view==='ceh')&&!battle) render(); }
+    if(!ONLINE.playersAt){ publish(top); if((view==='arena'||view==='ceh')&&!battle) softRender(); }
     // a top 150 mellé: a pontos létszám, és ha a hősöd nincs benne, a körülötted állók a valódi helyezéssel
     try{ const cnt=q=>PUB_SUS?q.eq('suspect',false):q;
       const tot=await cnt(SB.from('characters').select('id',{count:'exact',head:true})); if(!tot.error&&tot.count!=null) ONLINE.total=tot.count;
@@ -8249,7 +8255,7 @@ async function loadPlayers(){
     await loadGuildLeaders();
     publish(data);
     if(!state||state.cid!==cid0){ ONLINE.myRank=null; ONLINE.playersAt=0; }   // közben hőst váltottak: újratöltjük
-    if((view==='arena'||view==='ceh')&&!battle) render(); if(view==='rang'&&!battle){ const sig=ONLINE.all.map(p=>[p.id,p.rating,p.level,p.data&&p.data.frame,p.data&&((p.data.guild&&p.data.guild.name)||(p.data.memberOf&&p.data.memberOf.name))].join(':')).join('|')+'#'+ONLINE.total;
+    if((view==='arena'||view==='ceh')&&!battle) softRender(); if(view==='rang'&&!battle){ const sig=ONLINE.all.map(p=>[p.id,p.rating,p.level,p.data&&p.data.frame,p.data&&((p.data.guild&&p.data.guild.name)||(p.data.memberOf&&p.data.memberOf.name))].join(':')).join('|')+'#'+ONLINE.total;
       if(!$('#rlist')||!RANG.sig) { RANG.sig=sig; render(); } else if(sig!==RANG.sig){ RANG.sig=sig; const l=$('#rlist'), y=l?l.scrollTop:0, wy=window.scrollY; rangRefresh(); if(l) l.scrollTop=y; window.scrollTo(0,wy); } } }
   catch(e){ ONLINE.playersAt=now(); console.warn(e); } finally{ ONLINE.loadingPlayers=false; }
 }
@@ -8363,7 +8369,7 @@ const GDON={ch:null,rows:[],at:0,busy:false};
 async function loadGD(ch){ if(!SB||!ONLINE.user||!ch||GDON.busy) return; GDON.busy=true;
   try{ const {data,error}=await SB.from('guild_donations').select('*').eq('leader_char',ch); GDON.at=now(); if(error) return; const sig=JSON.stringify(data.map(d=>d.id)); const changed=sig!==GDON.sig; GDON.sig=sig; GDON.ch=ch; GDON.rows=data;
     if(state.guild&&ch===state.cid&&data.length&&!GI.busy) loadInvites(true);
-    if(changed&&view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) render(); }
+    if(changed&&view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) softRender(); }
   finally{ GDON.busy=false; } }
 function pendingDonations(cur='ft'){ const ch=state&&guildChannel(); if(!ch) return 0; if(GDON.ch!==ch||now()-GDON.at>10000) setTimeout(()=>loadGD(ch),0);
   const rows=(GDON.ch===ch?GDON.rows:[]).concat(GI.myDon.filter(d=>d.leader_char===ch&&d.local));
@@ -8520,7 +8526,7 @@ async function loadInvites(force){
     else if(!state.guild&&!state.guildMoved){ const r=GI.got.find(x=>x.to_char===state.cid&&(x.status==='accepted'||x.status==='joined')); if(r){ state.memberOf={leaderCid:r.from_char,name:r.guild_name,emblem:r.guild_emblem,leader:r.leader_name}; changed=true; toast(HT(`Visszakerültél a(z) ${r.guild_name} céhbe.`,`You are back in ${r.guild_name}.`)); } }
     if(changed) save();
     const sig=JSON.stringify([GI.sent,GI.got]);
-    if((changed||sig!==GI.sig||force)&&view==='ceh'&&!battle&&!document.activeElement?.matches('input')) render(); GI.sig=sig;
+    if((changed||sig!==GI.sig||force)&&view==='ceh'&&!battle&&!document.activeElement?.matches('input')) softRender(); GI.sig=sig;
   } finally{ GI.busy=false; } }
 setInterval(()=>{ if(state&&ONLINE.user&&document.visibilityState==='visible'&&(state.guild||state.memberOf||view==='ceh')) loadInvites(); },60000);
 /* ---------- install as an app (PWA) ---------- */
@@ -8626,7 +8632,7 @@ async function loadRaid(ch){ if(!SB||!ONLINE.user||!ch||RB.busy) return; RB.busy
   try{ const {data,error}=await SB.from('guild_raid_hits').select('char_id,name,cls,dmg').eq('channel',ch).limit(20000); RB.at=now(); if(error){ console.warn(error); return; }
     const m={}; for(const h of data){ const r=m[h.char_id]||(m[h.char_id]={key:h.char_id,name:h.name,cls:h.cls,dmg:0}); r.dmg+=h.dmg; r.name=h.name; }
     const sig=JSON.stringify(m); RB.ch=ch; const changed=sig!==RB.sig; RB.sig=sig; RB.rows=Object.values(m);
-    if(changed&&view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) render(); }
+    if(changed&&view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) softRender(); }
   finally{ RB.busy=false; } }
 function raidRows(){ const ch=guildChannel(); if(!ch) return []; if(RB.ch!==ch||now()-RB.at>20000) setTimeout(()=>loadRaid(ch),0);
   const rows=(RB.ch===ch?RB.rows:[]).map(r=>({...r,me:r.key===state.cid})), mine=(state.raidLocal||{})[ch]||0, me=rows.find(r=>r.me);
@@ -9016,7 +9022,7 @@ async function boot(){
 function tick(force){
   if(!state) return;
   const t=now();
-  document.querySelectorAll('[data-until]').forEach(el=>{ const l=+el.dataset.until-t; el.textContent=el.dataset.d?fmtDHMS(l):fmtHMS(l); if(l<=0&&!el.dataset.fired){ el.dataset.fired=1; GW.at=0; gwStale(); if(el.dataset.d){ KUT.at=0; setTimeout(()=>{ if(view==='ceh'&&!battle) render(); },1500); } } });
+  document.querySelectorAll('[data-until]').forEach(el=>{ const l=+el.dataset.until-t; el.textContent=el.dataset.d?fmtDHMS(l):fmtHMS(l); if(l<=0&&!el.dataset.fired){ el.dataset.fired=1; GW.at=0; gwStale(); if(el.dataset.d){ KUT.at=0; setTimeout(()=>{ if(view==='ceh'&&!battle) softRender(); },1500); } } });
   // coffee does not trickle back; the pot is refilled once a day at midnight
   clkTick(); clampTimers();
   // visszafelé ugró dátum (elállított óra helyreállítása) nem ad új napot
