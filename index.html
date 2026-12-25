@@ -6839,7 +6839,7 @@ function disbandGuild(){ const g=state.guild; if(!g) return; const nm=g.name;
   for(const m of g.members) if(m.real&&typeof realData==='function'){ const d=realData(m.cid); if(d&&d.memberOf&&d.memberOf.leaderCid===state.cid&&typeof writeOther==='function'){ d.memberOf=null; writeOther(d); } }
   if(typeof onDisbandReal==='function') onDisbandReal();
   state.guild=null; guildTab='tagok'; save(); $('#overlay-root').innerHTML=''; render(); toast(`${nm} feloszlott.`); }
-const GDON_MAX=100000;   // egyszerre legfeljebb ennyi (az adatbázis is ennyit enged)
+const GDON_MAX=10000000, GDON_POG=100000;   // egyszerre legfeljebb ennyi forint, illetve pogácsa (az adatbázis is ennyit enged)
 /* pogácsát a tagok csak a 30. szinttől és 3 nap céhtagság után fizethetnek be (a szerver is ellenőrzi) */
 const POG_DON_LVL=30, POG_DON_DAYS=3;
 function pogDonBlock(){ if(!state||!state.memberOf) return ''; if(state.level<POG_DON_LVL) return `Pogácsát a ${POG_DON_LVL}. szinttől fizethetsz be a céhbe.`;
@@ -8033,7 +8033,7 @@ document.addEventListener('click',e=>{
     case 'gdonate': { const a=+el.dataset.a, cur=el.dataset.cur||'ft'; if(cur==='pog'?(state.pog||0)<a:state.gold<a) return; if(cur==='pog') state.pog-=a; else state.gold-=a; giveLocal(state.guild,state.name,a,cur); save(); render(); } break;
     case 'gdonx': { const inp=$('#gdonin'), cur=el.dataset.cur||'ft', have=cur==='pog'?(state.pog||0):state.gold; let v=Math.floor(+((inp&&inp.value)||0));
       if(!(v>0)) { toast('Írd be, mennyit szeretnél befizetni.'); if(inp) inp.focus(); return; }
-      if(v>GDON_MAX){ v=GDON_MAX; toast(`Egyszerre legfeljebb ${fmt(GDON_MAX)} ${cur==='pog'?'pogácsa':'Ft'} fizethető be.`); }
+      { const mx=cur==='pog'?GDON_POG:GDON_MAX; if(v>mx) return toast(`Egyszerre legfeljebb ${fmt(mx)} ${cur==='pog'?'pogácsa':'Ft'} fizethető be.`); }
       if(v>have) return toast(cur==='pog'?'Nincs ennyi pogácsád.':'Nincs ennyi forintod.');
       if(el.dataset.m==='1'){ const pb=cur==='pog'&&pogDonBlock(); if(pb) return toast(pb); donateToGuild(v,cur); }
       else if(state.guild){ if(cur==='pog') state.pog-=v; else { state.gold-=v; track('donate',v); } giveLocal(state.guild,state.name,v,cur); save(); render(); sfx('coins'); toast(cur==='pog'?`+${v} pogácsa a céh kasszájába.`:`+${fmt(v)} Ft a céh kasszájába.`); }
