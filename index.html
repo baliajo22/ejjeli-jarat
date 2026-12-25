@@ -7619,13 +7619,24 @@ async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.bu
       if(ins.data) KUT.runs[lc+'|'+L]=ins.data; else { const r2=await SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).eq('session',L).maybeSingle(); if(r2.data) KUT.runs[lc+'|'+L]=r2.data; }
       if(KUT.runs[lc+'|'+L]&&(!KUT.best[lc]||KUT.runs[lc+'|'+L].floor>KUT.best[lc].floor)) KUT.best[lc]={session:L,floor:KUT.runs[lc+'|'+L].floor}; }
   }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); } }
+// a jelentkezés után is a leszálláskori erő számít: minden mentés után frissítjük a jelentkezéshez tartozó harci adatokat (aki nem jelentkezett, annál nem módosít semmit)
+const KS={t:0,at:0,sig:'',none:'',busy:false};
+const kutSnapSig=(sess,me)=>sess+'|'+JSON.stringify([me.level,me.name,me.hp,me.armor,me.wMin,me.wMax,me.stats,me.fx,!!me.ward]);
+function kutSync(){ if(!state||!SB||!ONLINE.user||KUT.T) return; const S=kutState(); if(!S.open||KS.none===S.next+state.cid) return; clearTimeout(KS.t);
+  const wait=document.visibilityState==='hidden'?0:Math.max(0,15000-(performance.now()-KS.at)); if(wait) KS.t=setTimeout(kutSyncNow,wait); else kutSyncNow(); }
+async function kutSyncNow(){ const lc=kutLeader(), S=kutState(), cid=state&&state.cid; if(!lc||!S.open||KS.busy||KUT.T) return; const me=gwHero(cid); if(!me) return;
+  const sig=cid+kutSnapSig(S.next,me); if(sig===KS.sig) return; KS.busy=true; KS.at=performance.now();
+  try{ const snap=gwSnap(me), {data,error}=await SB.from('guild_deep_signups').update({name:state.name,level:me.level,snap}).eq('session',S.next).eq('leader_ch',lc).eq('char_id',cid).select('char_id');
+    if(error){ console.warn('kút frissítés',error); return; } KS.sig=sig; if(!data||!data.length){ KS.none=S.next+cid; return; }
+    const r=(KUT.sigs[lc+'|'+S.next]||[]).find(x=>x.char_id===cid); if(r){ r.level=me.level; r.snap=snap; r.name=me.name; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); }
+  }catch(e){ console.warn('kút frissítés',e); } finally{ KS.busy=false; } }
 async function kutSign(on){ const lc=kutLeader(), S=kutState(); if(KUT.T){ kutTSign(on?[state.cid]:[],on?null:state.cid); return; } if(!lc||!S.open) return toast(`Most nem lehet jelentkezni: szerdán és vasárnap ${KUT_OPEN}:00-tól másnap ${KUT_HOUR}:00-ig.`);
   const wt=typeof memberWait==='function'?memberWait():0; if(on&&wt>0) return toast(wt===Infinity?'Még nem vagy a céh tagja.':waitNote(wt));
   await flushCloud(); let r;
   if(on){ const me=gwHero(state.cid); if(!me) return; r=await SB.from('guild_deep_signups').upsert({session:S.next,leader_ch:lc,char_id:state.cid,name:state.name,level:state.level,snap:gwSnap(me)},{onConflict:'session,char_id'}); }
   else r=await SB.from('guild_deep_signups').delete().eq('session',S.next).eq('char_id',state.cid);
   if(r.error){ console.warn(r.error); return toast('Nem sikerült, próbáld újra.'); }
-  sfx('coins'); toast(on?`Jelentkeztél: ${kutDayName(kutNextDay(S.next))} ${KUT_HOUR}:00-kor leereszkedtek a Kútba.`:'Visszaléptél.'); await kutFetch(true); }
+  KS.none=''; KS.sig=''; sfx('coins'); toast(on?`Jelentkeztél: ${kutDayName(kutNextDay(S.next))} ${KUT_HOUR}:00-kor leereszkedtek a Kútba.`:'Visszaléptél.'); await kutFetch(true); }
 function kutClaim(){ const lc=kutLeader(), S=kutState(), L=S.last, run=L&&KUT.runs[lc+'|'+L], sigs=L&&KUT.sigs[lc+'|'+L]||[];
   if(KUT.T){ if(run){ KUT.T.claimed=1; sfx('coins'); render(); toast(`Próba: a ${run.floor}. emeletig jutottatok, élesben +${fmt(kutGold(state.level,run.floor))} Ft járna. A hősödhöz nem került forint.`); } return; }
   if(!run||!sigs.some(x=>x.char_id===state.cid)||(state.kut&&state.kut.s===L)) return;
@@ -7660,7 +7671,7 @@ function kutCard(){ if(!gOnline()) return `<section class="card"><p class="muted
       <div class="ks-map"><u style="width:${Math.round(100*Math.max(0,Math.min(1,seg)))}%"></u>${MS.map(x=>`<div class="${bf>=x?'on':''}"><i>${x}</i></div>`).join('')}</div>
       <div class="ks-best">${ic('trophy')}${best?`A céh rekordja: ${best.floor}. emelet`:'Még nincs rekord, ti lehettek az elsők'}</div>
       ${S.open&&!tDone&&sigs.length?`<div class="ks-crew">${sigs.slice(0,12).map((x,i)=>`<div class="${x.char_id===state.cid?'me':''}"><b>${i+1}</b>${portrait(gwLookArt({...(x.snap||{}),cid:x.char_id}))}<span>${esc(x.name||'?')}</span><small>${x.level}.</small></div>`).join('')}${sigs.length>12?`<div><span style="margin-top:16px">+${sigs.length-12} fő</span></div>`:''}</div>`:''}</div>`;
-  if(!tDone&&S.open) h+=`${me?`<div class="gw-signed" role="status"><span aria-hidden="true">✓</span>Jelentkeztél a Kútba</div><p class="note" style="margin:0">A mostani felszereléseddel és statjaiddal harcolsz. Ha addig fejlődsz, nyomd meg az Erőm frissítése gombot, hogy a frissebb erőd számítson.</p><button class="btn small" data-act="kutsign" data-on="1">${ic('refresh')}Erőm frissítése</button>`:`<button class="btn primary rs-hit" data-act="kutsign" data-on="1">Jelentkezem a Kútba</button><p class="note" style="margin:0">${sigs.length?`${sigs.length} jelentkező, ebben a sorrendben ereszkednek le.`:'Még senki nem jelentkezett. Légy te az első!'}</p>`}`;
+  if(!tDone&&S.open) h+=`${me?`<div class="gw-signed" role="status"><span aria-hidden="true">✓</span>Jelentkeztél a Kútba</div><p class="note" style="margin:0">${HT('A leszállásig nyugodtan fejlődj tovább: a szinted, a felszerelésed és a képességeid maguktól frissülnek, és azzal harcolsz, amid induláskor van.','Keep improving until the descent: your level, gear and skills update on their own, and you fight with whatever you have when it starts.')}</p>`:`<button class="btn primary rs-hit" data-act="kutsign" data-on="1">Jelentkezem a Kútba</button><p class="note" style="margin:0">${sigs.length?`${sigs.length} jelentkező, ebben a sorrendben ereszkednek le.`:'Még senki nem jelentkezett. Légy te az első!'}</p>`}`;
   h+=`</section>`;
   // a legutóbbi menet
   if(L){ h+=`<section class="card"><span class="label">${ic('trophy')}${KUT.T?'Próbamenet':`Legutóbbi menet · ${dayName(rd(L))} ${dt(rd(L))}`}</span>`;
@@ -7672,7 +7683,7 @@ function kutCard(){ if(!gOnline()) return `<section class="card"><p class="muted
         ${wasIn?(claimed||(KUT.T&&KUT.T.claimed)?`<span class="note">Átvetted: ${fmt(kutGold(state.level,run.floor))} Ft körül</span>`:`<button class="btn primary" data-act="kutclaim">${ic('coin','ic-gold')}Átveszem · ${fmt(kutGold(state.level,run.floor))} Ft</button>`):`<span class="note">Nem jelentkeztél erre a menetre.</span>`}</div>`; }
     h+=`</section>`; }
   h+=`<section class="card"><span class="label">${ic('coin')}Mennyit ér nálad egy menet?</span><div class="ks-pay">${[25,50,100,250].map(f=>`<div><b>${f}.</b>${fmt(kutGold(state.level,f))} Ft</div>`).join('')}</div></section>
-  <details class="gw-det" data-w="kutr" ${GW_OPEN.has('kutr')?'open':''}><summary><span class="with-ic">${ic('fight')}Hogyan működik a Kút?</span></summary><p class="note" style="margin:0;padding:0 12px 12px">Szerdán és vasárnap ${KUT_OPEN}:00-tól másnap ${KUT_HOUR}:00-ig lehet jelentkezni, akkor a céh leereszkedik. Az első emeleten 100-as szintű szörny vár, és minden emelettel egy szinttel erősebb. A jelentkezők a legalacsonyabb szintűtől a legerősebbig sorban harcolnak; aki nyer, a megmaradt életével megy tovább. A jutalom a saját szintedhez igazodik, és mindenki megkapja, aki lement.</p></details>`;
+  <details class="gw-det" data-w="kutr" ${GW_OPEN.has('kutr')?'open':''}><summary><span class="with-ic">${ic('fight')}Hogyan működik a Kút?</span></summary><p class="note" style="margin:0;padding:0 12px 12px">Szerdán és vasárnap ${KUT_OPEN}:00-tól másnap ${KUT_HOUR}:00-ig lehet jelentkezni, akkor a céh leereszkedik. Az első emeleten 100-as szintű szörny vár, és minden emelettel egy szinttel erősebb. A jelentkezők a legalacsonyabb szintűtől a legerősebbig sorban harcolnak; aki nyer, a megmaradt életével megy tovább. A jutalom a saját szintedhez igazodik, és mindenki megkapja, aki lement.</p><p class="note" style="margin:0;padding:0 12px 12px">${HT('A jelentkezés után is érdemes fejlődni: mindenki azzal a szinttel, felszereléssel és képességekkel harcol, amije induláskor van.','Keep improving after you sign up: everyone fights with the level, gear and skills they have when the descent starts.')}</p></details>`;
   return h; }
 async function gwResolveLocal(w){
   const S=w.signups||[], seed=gwSeed(w); gwAt=w.starts;
@@ -8182,7 +8193,7 @@ async function pushChar(st){ if(!SB||!ONLINE.user||!st) return; const snap=JSON.
     if(sv&&(behindServer(sv,snap)||(newerThan(sv,snap)&&(sv.rev||0)!==(SYNC[snap.cid]||0)))){ const full=await serverCopy(snap.cid); if(full&&!(state&&state.cid===full.cid&&newerThan(state,full))) adoptServer(full); return; }   // someone else went further: don't overwrite
     if(sv){ const up=await SB.from('characters').update(fields).eq('id',snap.cid).select('id'); if(up.error){ if(/EJ_RETIRED/.test(up.error.message||'')){ const full=await serverCopy(snap.cid); if(full) adoptServer(full,/EJ_RETIRED_RB/.test(up.error.message||'')?HT('A hősödet egy korábbi állásra állítottuk vissza. Kérdésed van? Írj nekünk a Visszajelzésben.','Your hero was restored to an earlier state. Questions? Write to us in Feedback.'):'Elindult az új szerver! A hősöd az 1. szintről folytatja.'); return; } if(await nameClash(up.error,snap)) return; throw up.error; } }
     else { const ins=await SB.from('characters').insert({...fields,id:snap.cid,user_id:ONLINE.user.id}); if(ins.error){ if(/EJ_RETIRED/.test(ins.error.message||'')){ retiredHero(snap.cid); return; } if(await nameClash(ins.error,snap,true)) return; throw ins.error; } refRegister(snap.cid); setTimeout(giftClaim,1500); }
-    SYNC[snap.cid]=snap.rev||0; ONLINE.saveErr=false;
+    SYNC[snap.cid]=snap.rev||0; ONLINE.saveErr=false; if(state&&state.cid===snap.cid) kutSync();
   }catch(e){ console.warn('mentés hiba',e); if(!ONLINE.saveErr){ ONLINE.saveErr=true; toast('Nem sikerült menteni a szerverre. Ellenőrizd az internetet.'); } } }
 function flushCloud(){ if(cloudTimer){ clearTimeout(cloudTimer); cloudTimer=null; return pushChar(cloudPending); } return Promise.resolve(); }
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='hidden') flushCloud(); else checkRemote(); });
