@@ -3,7 +3,7 @@
    Az arénaharcot és a céhharcot itt számolja ki a szerver, a telefon csak visszajátssza.
    A harcszabályok lent a játék kódjából vannak kimásolva (generált rész), kézzel ne írd át. */
 import { createClient } from "npm:@supabase/supabase-js@2.45.4";
-const VERSION = "2026.12.24 22:00";
+const VERSION = "2026.12.25 14:00";
 
 /* ---------- a játék kódjának szerveres helyettesítői ---------- */
 let state = { cid: "\u0000szerver" };          // a szerveren nincs "saját" hős
@@ -14,7 +14,7 @@ const ENEMY_ART = {};
 
 /* ================= A JÁTÉK HARCSZABÁLYAI (generált) ================= */
 const LOOKS=Object.fromEntries(Object.entries({}).map(([k,n])=>[k,Array(n).fill(0)]));
-/* generated from the game: lookCount, sexLook, CLASSES, STAT_DMG, HP_PER_CON, ENEMY_GROW, FIRST, EPI, heroFighter, rand, pick, now, MISS, maxHp, critChance, resist, armorRed, enemyLvl, genFighter, strike, simulate, SKILL_LV, SK_SCALE, S, SKILLS, FX_CAP, skillFx, enemyFx, guildChannel, MEMBER_WAIT, memberWait, mulberry, withSeed, gwSeed, gwSnap, gwHero, gwSide, gwBots, gwRelay, gwAt */
+/* generated from the game: lookCount, sexLook, CLASSES, STAT_DMG, HP_PER_CON, ENEMY_GROW, FIRST, EPI, ejfCount, ejfStatMul, ejfApply, heroFighter, rand, pick, now, MISS, maxHp, critChance, resist, armorCap, armorRed, enemyLvl, genFighter, strike, simulate, SKILL_LV, SK_SCALE, S, SKILLS, FX_CAP, skillFx, enemyFx, guildChannel, MEMBER_WAIT, memberWait, mulberry, withSeed, gwSeed, gwSnap, gwHero, gwSide, gwBots, gwRelay, gwAt */
 function lookCount(cls,sex){ return 1+((LOOKS[cls+':'+(sex||'m')]||[]).length); }
 const sexLook=s=>!s||!s.sex?undefined:s.look?String(s.sex)[0]+(s.look<lookCount(s.cls,String(s.sex)[0])?s.look:''):String(s.sex);
 const CLASSES = {
@@ -28,11 +28,14 @@ const HP_PER_CON=3;
 const ENEMY_GROW=1.45;
 const FIRST=['Éva','Pista','Lili','Kata','Bence','Rezső','Hanna','Tibi','Peti','Zsófi','Vilmos','Réka','Dóri','Gergő','Anna','Marci','Juli','Laci','Niki','Ernő','Bori','Csaba','Edit','Gábor'];
 const EPI=['Pengés','Panel','Éjféli','Zuglói','Rúnás','Holdas','Rozsdás','Villám','Kerületi','Ködös','Csatorna','Neon','Kőbányai','Budai','Pesti','Füstös'];
+const ejfCount=eq=>Object.values(eq||{}).filter(it=>it&&it.ejf).length;
+const ejfStatMul=n=>n>=7?1.12:n>=1?1.05:1;
+function ejfApply(s,eq){ const m=ejfStatMul(ejfCount(eq)); if(m>1) for(const k of Object.keys(s)) if(typeof s[k]==='number') s[k]=Math.round(s[k]*m); return s; }
 function heroFighter(st){
-  const s={...st.stats}; for(const it of Object.values(st.equip||{})) if(it) for(const [k,v] of Object.entries(it.bonus||{})) s[k]+=v;
+  const s={...st.stats}; for(const it of Object.values(st.equip||{})) if(it) for(const [k,v] of Object.entries(it.bonus||{})) s[k]+=v; ejfApply(s,st.equip);
   const w=st.equip&&st.equip.fegyver, armor=Object.values(st.equip||{}).reduce((a,it)=>a+(it?it.armor||0:0),0);
   const fx=skillFx(st);
-  return {wpn:st.equip&&st.equip.fegyver&&st.equip.fegyver.base, name:st.name, cls:st.cls, level:st.level, stats:s, wMin:w?w.min:1, wMax:w?w.max:3, armor:Math.round(armor*(1+(fx.armor||0))), hp:Math.round(maxHp(s.con,st.level,st.cls)*(1+(fx.hp||0))), art:artOf(st.cls,sexLook(st)||'m'), sex:sexLook(st)||'m', real:true, cid:st.cid, fx};
+  return {wpn:st.equip&&st.equip.fegyver&&st.equip.fegyver.base, name:st.name, cls:st.cls, level:st.level, stats:s, wMin:w?w.min:1, wMax:w?w.max:3, armor:Math.round(armor*(1+(fx.armor||0))), hp:Math.round(maxHp(s.con,st.level,st.cls)*(1+(fx.hp||0))), frame:st.frame||'', pet:st.pet||'', art:artOf(st.cls,sexLook(st)||'m'), sex:sexLook(st)||'m', real:true, cid:st.cid, fx, ward:ejfCount(st.equip)>=9, lord:ejfCount(st.equip)>=9, wImg:st.equip&&st.equip.fegyver&&st.equip.fegyver.ejf};
 }
 const rand=(a,b)=>Math.floor(Math.random()*(b-a+1))+a;
 const pick=a=>a[Math.floor(Math.random()*a.length)];
@@ -41,7 +44,8 @@ const MISS=0;
 function maxHp(con,lvl,cls){return Math.round(con*HP_PER_CON*CLASSES[cls].hp)}
 function critChance(f){return Math.min(FX_CAP.crit, Math.min(.5, f.stats.lck/(f.stats.lck+40+f.level*4)*CLASSES[f.cls||state.cls].crit)+((f.fx&&f.fx.crit)||0))}
 function resist(s,lvl){return Math.min(.5, s/(s+15+lvl*8))}
-function armorRed(f){return Math.min(CLASSES[f.cls].maxArmor, f.armor/Math.max(1,f.level*10))}
+function armorCap(f){ return CLASSES[f.cls].maxArmor+Math.round(((f.fx&&f.fx.armor)||0)*20)/100; }   // every armor skill also lifts the class cap by 2 points
+function armorRed(f){return Math.min(armorCap(f), f.armor/Math.max(1,f.level*10))}
 function enemyLvl(l){ return 1+(l-1)*ENEMY_GROW; }
 function genFighter(name, lvl, mult, cls){
   cls = cls || pick(Object.keys(CLASSES));
@@ -67,10 +71,11 @@ function strike(att, def, followUp){
 }
 function simulate(a,b){
   const fa=a.fx||{}, fb=b.fx||{}, mA=a.maxHp||a.hp, mB=b.maxHp||b.hp;
-  let hA=a.hp, hB=b.hp, t=Math.random()<.5+(fa.first||0)-(fb.first||0)?0:1, log=[], n=0;
+  let hA=a.hp, hB=b.hp, t=Math.random()<.5+(fa.first||0)-(fb.first||0)?0:1, log=[], n=0, wA=a.ward?1:0, wB=b.ward?1:0;
   while(hA>0 && hB>0 && n<300){ const att=t?b:a, def=t?a:b, af=att.fx||{}, df=def.fx||{}, hits=(CLASSES[att.cls].hits||1)+(af.extra&&Math.random()<af.extra?1:0);
     for(let h=0;h<hits&&hA>0&&hB>0;h++){ const r=strike(att, def, h>0);
       if(t) hA=Math.max(0,hA-r.dmg); else hB=Math.max(0,hB-r.dmg);
+      if(t&&hA<=0&&wA){ hA=1; wA=0; r.ward=1; } else if(!t&&hB<=0&&wB){ hB=1; wB=0; r.ward=1; }   // Lidércpajzs (Éjfél-szett 9)
       // talents: life steal for the attacker, thorns back at them
       if(r.dmg>0&&af.leech){ const g=Math.round(r.dmg*af.leech); if(t) hB=Math.min(mB,hB+g); else hA=Math.min(mA,hA+g); r.heal=g; }
       if(r.dmg>0&&df.thorns&&(t?hA:hB)>0){ const th=Math.max(1,Math.round(r.dmg*df.thorns)); if(t) hB=Math.max(0,hB-th); else hA=Math.max(0,hA-th); r.thorns=th; }
