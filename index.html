@@ -1967,14 +1967,22 @@ html[lang=en] .logo::after{content:"Budapest";display:block;margin-top:8px;font-
 .ejf-var img{width:72px;height:72px}.ejf-var.on{border-color:#c49bff;box-shadow:0 0 0 2px rgba(196,155,255,.4),0 0 16px rgba(150,70,255,.5)}
 .ejf-go{width:100%;margin-top:10px;justify-content:center}.ejf-go img.pic{width:22px;height:22px;margin-right:4px}
 .pw.ejf-lord .port{animation:ejfLord 2.6s ease-in-out infinite}.doll.ejf-lord .port.doll-port{filter:drop-shadow(0 0 3px #d9a8ff) drop-shadow(0 0 11px rgba(176,84,255,.95))}
-/* az Éjszaka Ura: lila fényudvar a hős mögött (csak átlátszóság és méret mozog, így telefonon is könnyű) */
+/* az Éjszaka Ura: lila füst gomolyog a hős mögött és a lábánál (csak átlátszóság, méret és hely mozog, így telefonon is könnyű) */
+.ejf-smk{display:none}
 .doll.ejf-lord :is(.doll-pw,.doll-live){position:relative;isolation:isolate}
-.doll.ejf-lord :is(.doll-pw,.doll-live)::before,.doll.ejf-lord :is(.doll-pw,.doll-live)::after{content:'';position:absolute;z-index:-1;border-radius:50%;pointer-events:none}
-.doll.ejf-lord :is(.doll-pw,.doll-live)::before{inset:-12% -14%;background:radial-gradient(circle,rgba(214,150,255,.95) 0,rgba(168,70,255,.8) 34%,rgba(120,40,230,.35) 54%,transparent 70%);animation:lordHalo 2.6s ease-in-out infinite}
-.doll.ejf-lord :is(.doll-pw,.doll-live)::after{inset:-2% -4%;border:2px solid rgba(222,170,255,.75);box-shadow:0 0 16px rgba(176,84,255,.9),inset 0 0 16px rgba(176,84,255,.7);animation:lordRing 2.6s ease-out infinite}
-@keyframes lordHalo{0%,100%{opacity:.6;transform:scale(.94)}50%{opacity:1;transform:scale(1.05)}}
-@keyframes lordRing{0%{opacity:0;transform:scale(.8)}35%{opacity:.8}100%{opacity:0;transform:scale(1.18)}}
-@media (prefers-reduced-motion:reduce){.doll.ejf-lord :is(.doll-pw,.doll-live)::before,.doll.ejf-lord :is(.doll-pw,.doll-live)::after{animation:none}}
+.doll.ejf-lord .ejf-smk{display:block;position:absolute;inset:-20% -26% -8%;pointer-events:none;z-index:-1}
+.doll.ejf-lord .ejf-smk.f{inset:58% -20% -14%;z-index:3}
+.ejf-smk i{position:absolute;inset:0;background:url(ui/fust_a.webp) center/100% 100% no-repeat;opacity:0}
+.ejf-smk.b i:nth-child(1){opacity:.95;animation:fustForog 11s ease-in-out infinite}
+.ejf-smk.b i:nth-child(n+2){inset:6% 8% -6%;background-image:url(ui/fust_b.webp);animation:fustSzall 6s linear infinite}
+.ejf-smk.b i:nth-child(3){animation-delay:-2s;animation-name:fustSzall2}.ejf-smk.b i:nth-child(4){animation-delay:-4s}
+.ejf-smk.f i{opacity:.6;animation:fustKuszik 7s ease-in-out infinite}
+.ejf-smk.f i:nth-child(2){background-image:url(ui/fust_b.webp);opacity:.45;animation-duration:9s;animation-direction:reverse}
+@keyframes fustForog{0%,100%{transform:rotate(-7deg) scale(1)}50%{transform:rotate(9deg) scale(1.1)}}
+@keyframes fustSzall{0%{opacity:0;transform:translate(-4%,24%) scale(.72) rotate(-8deg)}30%{opacity:.85}65%{opacity:.6}100%{opacity:0;transform:translate(5%,-26%) scale(1.18) rotate(14deg)}}
+@keyframes fustSzall2{0%{opacity:0;transform:translate(6%,24%) scale(-.75,.75) rotate(-6deg)}30%{opacity:.85}65%{opacity:.6}100%{opacity:0;transform:translate(-7%,-24%) scale(-1.15,1.15) rotate(16deg)}}
+@keyframes fustKuszik{0%,100%{transform:translateX(-10%) scale(1.02)}50%{transform:translateX(10%) scale(1.16,1.08)}}
+@media (prefers-reduced-motion:reduce){.ejf-smk i{animation:none!important}}
 @keyframes ejfLord{0%,100%{filter:drop-shadow(0 0 6px rgba(150,70,255,.6))}50%{filter:drop-shadow(0 0 18px rgba(170,90,255,.95))}}
 /* Éjszakai bérlet */
 .mg-card.pass-card.no-anim{animation:none!important}
@@ -6012,11 +6020,12 @@ let KOC_W=null; if(typeof window!=='undefined') window.addEventListener('resize'
 
 function fmtTime(ms){ const s=Math.ceil(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`; }
 
+const ejfSmoke=eq=>ejfCount(eq)>=9?'<div class="ejf-smk b" aria-hidden="true"><i></i><i></i><i></i><i></i></div><div class="ejf-smk f" aria-hidden="true"><i></i><i></i></div>':'';
 function livePortrait(){ const art=artOf(state.cls,sexLook(state)), k=state.cls, rr=(i,n)=>{ const v=Math.sin((i+1)*n)*43758.5453; return v-Math.floor(v); };
   const fx=Array.from({length:18},(_,i)=>`<i style="--x:${(8+rr(i,12.9)*84).toFixed(1)}%;--y:${(12+rr(i,3.7)*70).toFixed(1)}%;--d:${(2.6+rr(i,78.2)*2.4).toFixed(2)}s;--dl:${(-rr(i,39.4)*6).toFixed(2)}s;--dx:${Math.round((rr(i,5.1)-.5)*44)}px;--s:${(3+rr(i,9.7)*3.5).toFixed(1)}px"></i>`).join('');
   const sheen=`<defs><mask id="dlm" style="mask-type:alpha">${art}</mask><linearGradient id="dlg" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>`;
   const sk=sexLook(state)&&String(sexLook(state)).includes('#')?String(sexLook(state)).split('#')[1]:'';
-  return `<div class="doll-live dl-${k}${sk?' dl-skin dl-sk-'+sk:''}"><div class="doll-aura" aria-hidden="true"></div><div class="port doll-port">${svg(sheen+art+`<g mask="url(#dlm)" stroke="none"><g transform="rotate(20 32 32)"><rect class="dl-sheen" x="-40" y="-20" width="20" height="110" fill="url(#dlg)"/></g></g>`)}</div><div class="doll-fx" aria-hidden="true">${fx}</div></div>`; }
+  return `<div class="doll-live dl-${k}${sk?' dl-skin dl-sk-'+sk:''}"><div class="doll-aura" aria-hidden="true"></div><div class="port doll-port">${svg(sheen+art+`<g mask="url(#dlm)" stroke="none"><g transform="rotate(20 32 32)"><rect class="dl-sheen" x="-40" y="-20" width="20" height="110" fill="url(#dlg)"/></g></g>`)}</div><div class="doll-fx" aria-hidden="true">${fx}</div>${ejfSmoke(state.equip)}</div>`; }
 function founderBadge(d,small){ if(!d||!d.founder) return ''; return small?`<b class="founder-a" title="Alapító" aria-label="Alapító">A</b>`:`<span class="founder-badge" title="Alapító: az új szerver első hetében kezdett">★ Alapító</span>`; }
 function renderKarakter(){
   const s=effStats(), f=playerFighter(), c=CLASSES[state.cls];
@@ -6268,7 +6277,7 @@ function renderInspect(){
     <div class="ins-grid"><div class="ins-l">
     <div class="doll${ejfCount(x.equip)>=9?' ejf-lord':''}">${dollFrame(x)}<div class="doll-bg" aria-hidden="true">${roomScene()}</div>
       <div class="doll-col">${DOLL_LEFT.map(slot).join('')}</div>
-      <div class="doll-center"><div class="doll-pw">${portrait(artOf(x.cls,sexLook(x),x.name),'doll-port')}${petKeyOf(x)?`<div class="pet-sit">${petArt(petKeyOf(x))}</div>`:''}</div>
+      <div class="doll-center"><div class="doll-pw">${portrait(artOf(x.cls,sexLook(x),x.name),'doll-port')}${ejfSmoke(x.equip)}${petKeyOf(x)?`<div class="pet-sit">${petArt(petKeyOf(x))}</div>`:''}</div>
         <div><h2>${esc(x.name)}</h2>${founderBadge(x)}<div class="muted" style="font-size:13px">${x.level}. szintű ${c.name.toLowerCase()}</div>${curTitle(x)?`<div class="title-chip">${ic('trophy')}${esc(curTitle(x))}</div>`:''}
         <div class="ins-meta">${x.home&&HOME_ON?homeChip(x.home):''}${x.rating!=null?`<span class="with-ic">${ic('trophy','ic-fame')}${x.rating} rangpont</span>`:''}${x.fame!=null?`<span class="with-ic">${ic('fame','ic-fame')}${x.fame} hírnév</span>`:''}${x.wins!=null?`<span>${x.wins} gy · ${x.losses} v</span>`:''}</div></div>
         <div class="wslot" ${w?'data-tip="ins:fegyver"':''}>${w?itemTile(w):emptyTile('fegyver')}<div><div class="label">Fegyver</div>${w?`<div class="item-name ${rarCls(w)}">${esc(w.name)}</div>`:'<div class="muted">Üres</div>'}</div></div>
