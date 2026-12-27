@@ -2440,7 +2440,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 @media (min-width:821px){main.wrap>.kaz-bar{max-width:1080px!important;flex-wrap:nowrap}.kaz-bar .mg-chip[data-t]{flex:1 1 0!important}}
 @media (min-width:1100px){.kz-main{grid-template-columns:minmax(0,1fr) 430px}.kz-side{position:sticky;top:84px;display:flex;flex-direction:column;gap:14px;min-width:0}.kz-side>*{margin:0!important}.kz-ch{flex-direction:row;justify-content:center;gap:10px;text-align:left;font-size:15px}.kz-ch>div{min-width:0}.kz-ch b{display:block}.kz-rail::before{display:none}}
 @media (max-width:1099px){.kz-side{display:none}.kz-side.keep{display:flex;flex-direction:column;gap:14px}}
-@media (max-width:600px){.kz-rail{margin-inline:-6px;padding-inline:4px}.kz-ch{font-size:10.5px}.kz-ch>span{width:48px;height:48px}.kz-rail::before{top:36px}.kz-stage{margin-inline:-8px;border-radius:20px}.kz-hd{padding:16px 50px 0 16px}.kz-n b{font-size:11px}.kz-n small{font-size:10.5px}.kz-foe{grid-template-columns:104px 1fr}.kz-foe .port{width:104px;height:104px}.kz-fl{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.kz-fx i:nth-child(n+6){display:none}.ks-pit i:nth-child(even){display:none}.ks-pit i{box-shadow:none}}
+@media (max-width:600px){.kz-rail{margin-inline:-6px;padding-inline:4px}.kz-ch{font-size:10.5px}.kz-ch>span{width:48px;height:48px}.kz-rail::before{top:36px}.kz-stage{margin-inline:-8px;border-radius:20px}.kz-hd{padding:16px 50px 0 16px}.kz-n b{font-size:11px}.kz-n small{font-size:10.5px}.kz-foe{grid-template-columns:104px 1fr}.kz-foe .port{width:104px;height:104px}.kz-fl{grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}.kz-fx i:nth-child(n+6){display:none}.ks-vx i:nth-child(4){display:none}.ks-stage .ks-vx{width:520px;height:520px;margin:-260px 0 0 -260px}}
 @media (prefers-reduced-motion:reduce){.kz-fx i,.kz-me>div,.kz-n.cur .kz-p::before,.kz.enter .kz-n,.kz-intro>div,.kz-intro section>*{animation:none!important}}
 /* ===== céh: főgonosz-aréna ===== */
 .rs{overflow:hidden;border-color:rgba(255,80,60,.55)!important}
@@ -2468,9 +2468,26 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 /* ===== céh: a Kút aknája ===== */
 .ks{overflow:hidden;border-color:rgba(130,120,255,.6)!important}
 .ks-stage{position:relative;margin:10px -4px 0;border-radius:18px;overflow:hidden;isolation:isolate;padding:16px 12px 16px;text-align:center;background:#06071a;border:1px solid rgba(150,140,255,.35)}
-.ks-pit{position:absolute;left:50%;top:150px;z-index:-2;width:0;height:0}.ks-pit i{position:absolute;left:-330px;top:-210px;width:660px;height:420px;border-radius:50%;border:26px solid #35305f;box-shadow:inset 0 0 40px #000,0 0 0 3px #15132d;opacity:0;animation:ksFall 9s linear infinite;animation-delay:calc(var(--i)*-1.5s)}
-@keyframes ksFall{0%{transform:scale(1.35);opacity:0}15%{opacity:.95}85%{opacity:.55}100%{transform:scale(.12);opacity:0}}
-.ks-stage::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(120px 90px at 50% 150px,rgba(150,90,255,.75),transparent),linear-gradient(180deg,transparent 45%,rgba(6,7,26,.92) 78%)}
+.ks-vx{position:absolute;left:50%;top:158px;z-index:-2;width:640px;height:640px;margin:-320px 0 0 -320px;transform:scaleY(.66);pointer-events:none}.ks-vx i{position:absolute;inset:0;background:url(ui/kut_orv_a.webp) center/100% 100% no-repeat}
+.ks-vx i:nth-child(1){animation:kvForog 26s linear infinite}.ks-vx i:nth-child(n+2){background-image:url(ui/kut_orv_b.webp);opacity:0;animation:kvBe 8s linear infinite}.ks-vx i:nth-child(3){background-image:url(ui/kut_orv_a.webp);animation-delay:-2.7s}.ks-vx i:nth-child(4){animation-delay:-5.4s}
+@keyframes kvForog{to{transform:rotate(360deg)}}@keyframes kvBe{0%{opacity:0;transform:scale(1.5)}25%{opacity:.85}70%{opacity:.7}100%{opacity:0;transform:scale(.22) rotate(230deg)}}
+/* felvezető a leszállás előtt */
+.overlay.kui{display:grid;place-items:center;overflow:hidden;background:#04040f;cursor:pointer;z-index:200;animation:kuiFade .35s ease-out}
+.kui .ks-vx{top:50%;width:min(150vw,1100px);height:auto;aspect-ratio:1;margin:0;transform:translate(-50%,-50%) scaleY(.8);z-index:0}.kui .ks-vx i:nth-child(n+2){animation-duration:3.2s}.kui .ks-vx i:nth-child(3){animation-delay:-1.05s}.kui .ks-vx i:nth-child(4){animation-delay:-2.1s}.kui .ks-vx i:nth-child(1){animation-duration:9s}
+.kui-z{position:absolute;inset:0;animation:kuiZoom 2.9s cubic-bezier(.6,0,.9,.4) forwards}
+.kui-t{position:relative;z-index:2;text-align:center;padding:0 16px;max-width:760px;animation:kuiKi .5s 2.15s ease-in forwards}
+.kui-t small{display:block;font-size:16px;font-weight:700;color:#cfc8ff;text-shadow:0 2px 8px #000}.kui-t h2{margin:4px 0 18px;font-size:clamp(40px,9vw,84px);line-height:.95;text-shadow:0 4px 0 #1a1246,0 0 30px rgba(150,120,255,.95);animation:kuiCim .6s cubic-bezier(.2,1.5,.4,1) backwards}
+.kui-h{display:flex;flex-wrap:wrap;justify-content:center;gap:10px}.kui-h>div{width:66px;animation:kuiHos .45s cubic-bezier(.2,1.5,.4,1) backwards;animation-delay:calc(.35s + var(--i)*.09s)}.kui-h .port{width:58px;height:58px;margin:0 auto 4px;border-radius:16px}.kui-h .me .port{box-shadow:0 0 0 2px #ffd36e,0 0 16px rgba(255,211,110,.7)}.kui-h span{display:block;font-size:12.5px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-shadow:0 1px 4px #000}
+.kui-n{margin:14px 0 0;font-size:16px;color:#e9e5ff;text-shadow:0 1px 6px #000}
+.kui-b{position:absolute;inset:0;z-index:3;background:#04040f;opacity:0;pointer-events:none;animation:kuiSot .45s 2.4s ease-in forwards}
+.kui-be{position:absolute;inset:0;z-index:60;pointer-events:none;background:radial-gradient(circle,rgba(110,70,230,.55),#04040f 65%);animation:kuiKi2 .9s ease-out forwards}
+@keyframes kuiFade{from{opacity:0}}@keyframes kuiZoom{0%{transform:scale(.8)}60%{transform:scale(1.05)}100%{transform:scale(3.2)}}@keyframes kuiCim{from{opacity:0;transform:scale(1.7)}}@keyframes kuiHos{from{opacity:0;transform:translateY(-60px) scale(.6)}}@keyframes kuiKi{to{opacity:0;transform:scale(.25) rotate(14deg)}}@keyframes kuiSot{to{opacity:1}}@keyframes kuiKi2{to{opacity:0;transform:scale(1.5)}}
+
+.overlay.gwb.kveg .gw-queues,.overlay.gwb.kveg .bf-logbtn{display:none}
+/* jutalmak a menet végén és a kártyán */
+.kuf{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;width:min(620px,100%);margin:0 auto}.kuf>div{padding:10px 8px;border-radius:14px;text-align:center;background:rgba(125,107,255,.16);border:1px solid rgba(150,130,255,.4)}.kuf small{display:block;font-size:13px;color:#d6d3ff}.kuf b{display:block;font-size:22px;line-height:1.15;color:#fff;font-variant-numeric:tabular-nums}.kuf .me{background:rgba(255,211,110,.16);border-color:rgba(255,211,110,.65)}.kuf .me b{color:#ffe08a}
+.kuf-r{color:#ffe08a;font-weight:700;text-align:center;margin:0}.ks-res .kuf{margin:10px 0 0;width:100%}.ks-new{padding:14px;border-radius:16px;text-align:center;background:radial-gradient(circle at 50% 0,rgba(130,90,255,.4),rgba(20,16,60,.6));border:1px solid rgba(160,140,255,.55);margin-top:8px}.ks-new h3{margin:0 0 6px;font-size:24px}.ks-new p{margin:0 0 12px;font-size:15px}
+.ks-stage::after{content:'';position:absolute;inset:0;z-index:-1;background:radial-gradient(120px 90px at 50% 150px,rgba(120,70,240,.35),transparent),linear-gradient(180deg,transparent 45%,rgba(6,7,26,.92) 78%)}
 .ks .ks-stage h2{margin:0;font-size:34px;line-height:1;text-shadow:0 3px 0 #1a1246,0 0 20px rgba(150,120,255,.9)}
 .ks-sub{font-size:13px;color:#d6d3ff;margin-top:4px;text-shadow:0 1px 4px #000}
 .ks-beast{width:170px;height:170px;margin:6px auto 0;animation:ksFloat 5s ease-in-out infinite}.ks-beast .port{width:100%;height:100%;background:none;border:0;box-shadow:none;overflow:visible;filter:drop-shadow(0 0 16px rgba(160,110,255,.9))}
@@ -2485,7 +2502,7 @@ main.wrap:has(>.kz){column-count:1!important;max-width:1640px!important}
 .g-head-wrap{padding-right:16px}.g-head-wrap>.help-btn{top:12px;right:12px;z-index:3;background:#1b2039}.g-head-wrap .g-info>.label,.g-head-wrap .g-info>h3{padding-right:34px}
 @media (min-width:1200px){main.wrap>.ceh-cols.no-r{grid-template-columns:minmax(0,1fr) minmax(0,2fr)}}
 @media (hover:none) and (pointer:coarse){.rs-stage::before{animation:none}.rs-emb i:nth-child(n+6){display:none}}
-@media (prefers-reduced-motion:reduce){.rs-stage::before,.rs-stage::after,.rs .boss-port,.rs-emb i,.ks-pit i,.ks-beast{animation:none!important}.ks-pit i{opacity:.5;transform:scale(calc(1.2 - var(--i)*.18))}}
+@media (prefers-reduced-motion:reduce){.rs-stage::before,.rs-stage::after,.rs .boss-port,.rs-emb i,.ks-vx i,.ks-beast,.kui *{animation:none!important}}
 .gw-signed{display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:12px;font-weight:700;color:#7fe3a6;background:rgba(60,190,120,.12);border:1px solid rgba(90,215,145,.45)}
 .g-det{margin-top:10px}.g-det>.contrib,.g-det>.opp:first-of-type{margin-top:8px}
 @keyframes petBob{50%{transform:translateY(-6px)}}
@@ -6744,7 +6761,7 @@ function gHead(g,o){ return `<section class="card g-head-wrap"><div class="g-hea
 const G_TABS0=[['tagok','Tagok','user'],['harc','Harc','fight'],['boss','Főgonosz','fame'],['kut','Kút','moon'],['fejlesztes','Fejlesztés','refresh'],['chat','Chat','chat']];
 const G_TABS_F=()=>G_TABS0.filter(t=>t[0]!=='kut'||!!(state&&(state.guild||state.memberOf)));
 function raidReady(){ if(!state||!guildChannel()||memberWait()>0) return false; return raidDay().used<RAID_FREE||raidClaimable()>0; }
-const gTabs=()=>`<div class="seg ${G_TABS_F().length>5?'seg6':'seg5'}" role="tablist">${G_TABS_F().map(([k,l,i])=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${guildTab===k}" style="position:relative">${ic(i)}<span>${l}</span>${(k==='harc'&&gwAttention())||(k==='boss'&&raidReady())||(k==='kut'&&kutAttention())?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`;
+const gTabs=()=>(kutAuto(),`<div class="seg ${G_TABS_F().length>5?'seg6':'seg5'}" role="tablist">${G_TABS_F().map(([k,l,i])=>`<button role="tab" data-act="gtab" data-t="${k}" aria-selected="${guildTab===k}" style="position:relative">${ic(i)}<span>${l}</span>${(k==='harc'&&gwAttention())||(k==='boss'&&raidReady())||(k==='kut'&&kutAttention())?'<span class="mg-dot"></span>':''}</button>`).join('')}</div>`);
 function renderCeh(){
   const g=state.guild;
   const inG=state.level>=GUILD_UNLOCK&&(g||(state.memberOf&&memberGuild()));
@@ -7138,11 +7155,11 @@ async function stepBattle(){
   if(B.i>=B.res.log.length){ B.guild?gwDuelEnd():endBattle(); return; }
   const e=B.res.log[B.i++], k=B.k;
   // long guild duels: animate the opening blows, then let the rest run quickly
-  if(!(B.guild&&B.i>10)) await playFx(e); else if(B.i%4===0) sfx('hit');
+  const fast=kutFast(B); const lim=fast?1:B.kut!=null||B.e&&B.e.kut?6:10; if(!(B.guild&&B.i>lim)) await playFx(e); else if(B.i%4===0) sfx('hit');
   if(battle!==B||B.ended||B.k!==k) return;
   $('#blog').insertAdjacentHTML('beforeend', logLine(e,B.a,B.b)); $('#blog').scrollTop=1e6;
   setHp(e.hA,e.hB);
-  B.timer=setTimeout(stepBattle, RM?320:B.guild?(B.i>10?110:400):B.i>24?220:560);
+  B.timer=setTimeout(stepBattle, RM?320:fast?(B.i>1?40:200):B.guild?(B.i>lim?(lim<10?60:110):400):B.i>24?220:560);
 }
 
 /* ---- battle effects ---- */
@@ -7573,6 +7590,7 @@ function gwRelay(A,D){ const duels=[]; if(!A.length||!D.length) return duels; le
    sorban leereszkednek: aki nyer, a megmaradt életével megy tovább. Minden legyőzött emelet forintot ér, a saját szintedhez igazítva.
    Rögzített véletlen-maggal fut, így minden tag gépén ugyanaz jön ki; az eredményt az első tag gépe menti (guild_deep_runs). */
 const KUT_MAX=1000, KUT_OPEN=18, KUT_HOUR=14, KUT_N='A Céh Kútja';
+const KUT_VX='<div class="ks-vx" aria-hidden="true"><i></i><i></i><i></i><i></i></div>';
 const KUT={sigs:{}, runs:{}, best:{}, at:0, busy:false, comp:{}};
 function budParts(t){ const o={}; try{ for(const p of new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Budapest',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',weekday:'short',hourCycle:'h23'}).formatToParts(new Date(t))) o[p.type]=p.value; }catch(e){ const d=new Date(t); return {y:d.getFullYear(),m:d.getMonth()+1,d:d.getDate(),h:d.getHours(),dow:d.getDay()}; }
   return {y:+o.year,m:+o.month,d:+o.day,h:+o.hour,dow:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(o.weekday)}; }
@@ -7625,9 +7643,9 @@ async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.bu
     const L=S.last, run=L&&KUT.runs[lc+'|'+L], sigs=L&&KUT.sigs[lc+'|'+L]||[];
     if(L&&!run&&sigs.length&&sigs.some(x=>x.char_id===state.cid)&&!KUT.comp[lc+'|'+L]){ KUT.comp[lc+'|'+L]=1;
       const res=kutSum(L,lc,sigs); const ins=await SB.from('guild_deep_runs').insert({session:L,leader_ch:lc,floor:res.floor,result:res}).select('session,floor,result').maybeSingle();
-      if(ins.data) KUT.runs[lc+'|'+L]=ins.data; else { const r2=await SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).eq('session',L).maybeSingle(); if(r2.data) KUT.runs[lc+'|'+L]=r2.data; }
+      if(ins.data) KUT.runs[lc+'|'+L]=ins.data; else { const r2=await SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).eq('session',L).maybeSingle(); if(r2.data) KUT.runs[lc+'|'+L]=r2.data; else delete KUT.comp[lc+'|'+L]; }
       if(KUT.runs[lc+'|'+L]&&(!KUT.best[lc]||KUT.runs[lc+'|'+L].floor>KUT.best[lc].floor)) KUT.best[lc]={session:L,floor:KUT.runs[lc+'|'+L].floor}; }
-  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); } }
+  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); kutTry(); } }
 // a jelentkezés után is a leszálláskori erő számít: minden mentés után frissítjük a jelentkezéshez tartozó harci adatokat (aki nem jelentkezett, annál nem módosít semmit)
 const KS={t:0,at:0,sig:'',none:'',busy:false};
 const kutSnapSig=(sess,me)=>sess+'|'+JSON.stringify([me.level,me.name,me.hp,me.armor,me.wMin,me.wMax,me.stats,me.fx,!!me.ward]);
@@ -7651,9 +7669,24 @@ function kutClaim(){ const lc=kutLeader(), S=kutState(), L=S.last, run=L&&KUT.ru
   if(!run||!sigs.some(x=>x.char_id===state.cid)||(state.kut&&state.kut.s===L)) return;
   const g=kutGold(state.level,run.floor); state.gold+=g; state.kut={s:L,f:run.floor}; save(); flushCloud(); sfx('coins'); render();
   toast(`${KUT_N}: a céh a ${run.floor}. emeletig jutott. +${fmt(g)} Ft`); }
+/* ---- a leszállás élménye: ha lement a céh, a hős a céh oldalán rögtön a harcot látja, előtte rövid felvezetővel ---- */
+const kutSeenKey=()=>'ej-kut-l-'+(state&&state.cid);
+function kutSeen(L){ if(KUT.T) return !!KUT.T.seen; if(state.kut&&state.kut.s===L) return true; if(KUT.seen===state.cid+L) return true; try{ return localStorage.getItem(kutSeenKey())===L; }catch(e){ return false; } }
+function kutMark(L){ if(KUT.T){ KUT.T.seen=1; return; } KUT.seen=state.cid+L; try{ localStorage.setItem(kutSeenKey(),L); }catch(e){} }
+let KUT_AT=0;
+function kutAuto(){ clearTimeout(KUT_AT); KUT_AT=setTimeout(()=>{ if(!state||view!=='ceh'||!kutOn()) return; kutFetch(); kutTry(); },120); }
+function kutTry(){ if(!state||view!=='ceh'||battle||document.hidden||!kutOn()||$('#overlay-root').innerHTML.trim()||document.activeElement?.matches('input,textarea')) return;
+  const lc=kutLeader(), L=kutState().last, run=L&&KUT.runs[lc+'|'+L], sg=L&&KUT.sigs[lc+'|'+L]||[]; if(!run||!sg.some(x=>x.char_id===state.cid)||kutSeen(L)) return; kutReplay(); }
+// mit ért a menet: a céh összesen a bónuszok nélküli alapösszeg (a tagok saját bónuszai ezt csak növelik)
+function kutPrize(L){ const lc=kutLeader(), run=L&&KUT.runs[lc+'|'+L], sg=L&&KUT.sigs[lc+'|'+L]||[]; if(!run) return null; const mine=sg.some(x=>x.char_id===state.cid), F=Math.min(KUT_MAX,run.floor|0), H=(run.result&&run.result.heroes)||[], me=H.find(h=>h.cid===state.cid), b=KUT.best[lc];
+  return {F,mine,kills:me?me.floors:0,n:H.length||sg.length,gold:mine?kutGold(state.level,F):0,all:H.reduce((a,h)=>a+Math.round((50+30*h.level)*kutQ(F)),0),rec:!!b&&b.session===L&&F>0,got:!!(KUT.T?KUT.T.claimed:state.kut&&state.kut.s===L)}; }
+function kutPrizeHtml(P){ return `<div class="kuf"><div><small>${HT('A céh lejutott','The guild reached')}</small><b>${HT(`${P.F}. emelet`,`floor ${P.F}`)}</b></div>${P.mine?`<div><small>${HT('Te legyőztél','You defeated')}</small><b>${HT(`${P.kills} szörnyet`,`${P.kills} monster${P.kills===1?'':'s'}`)}</b></div>`:''}<div><small>${HT('A céh kap összesen','Guild total')}</small><b>${HT(`legalább ${fmt(P.all)} Ft`,`at least ${fmt(P.all)} Ft`)}</b></div>${P.mine?`<div class="me"><small>${HT('A te jutalmad','Your reward')}</small><b data-kg="${P.gold}">${fmt(P.gold)} Ft</b></div>`:''}</div>${P.rec?`<p class="kuf-r">${ic('trophy')} ${HT('Ez a céh eddigi legjobbja!','This is the guild’s best so far!')}</p>`:''}`; }
+function kutIntro(r,G,go){ const H=r.A.slice(0,8), more=r.A.length-H.length; let done=false; const end=()=>{ if(done) return; done=true; clearTimeout(t); document.removeEventListener('click',end,true); if(!document.querySelector('.kui')) return; go(); const sh=document.querySelector('.overlay.gwb'); if(sh&&!RM){ const e=document.createElement('div'); e.className='kui-be'; sh.appendChild(e); setTimeout(()=>e.remove(),950); } };
+  $('#overlay-root').innerHTML=`<div class="overlay kui" role="dialog" aria-label="${KUT_N}"><div class="kui-z">${KUT_VX}</div><div class="kui-t"><small>${esc(G.name)}</small><h2>${KUT_N}</h2><div class="kui-h">${H.map((a,i)=>`<div class="${a.cid===state.cid?'me':''}" style="--i:${i}">${portrait(a.art,frc(a))}<span>${esc(a.name)}</span></div>`).join('')}</div><p class="kui-n">${more>0?HT(`és még ${more} hős ereszkedik le`,`and ${more} more heroes descend`):r.A.length>1?HT(`${r.A.length} hős ereszkedik le`,`${r.A.length} heroes descend`):HT('Egyedül ereszkedik le','Descending alone')}</p></div><div class="kui-b"></div></div>`;
+  const t=setTimeout(end,RM?1200:2850); sfx('bell'); setTimeout(()=>{ if(!done) document.addEventListener('click',end,true); },250); }
 function kutReplay(){ const lc=kutLeader(), L=kutState().last, sigs=L&&KUT.sigs[lc+'|'+L]||[]; if(!sigs.length) return;
   const r=kutRun(L,lc,sigs); if(!r.duels.length) return; const G=state.guild||(memberGuild()||{}).g||{name:'A céh'};
-  battle=null; openGuildBattle({name:KUT_N,emblem:null,kut:true},r.duels,true,'',r.A.length,r.D.length,r.A,r.D,{name:G.name,emblem:G.emblem}); if(battle) battle.kut=r.floor; }
+  kutMark(L); battle=null; kutIntro(r,G,()=>{ openGuildBattle({name:KUT_N,emblem:null,kut:true},r.duels,true,'',r.A.length,r.D.length,r.A,r.D,{name:G.name,emblem:G.emblem}); if(battle){ battle.kut=r.floor; battle.kutL=L; } }); }
 /* ---- próbafolyamat: csak a tesztoldalon, csak helyben (nem ír az adatbázisba, nem ad forintot) ---- */
 const kutTestOn=()=>!!document.getElementById('ej-test-tag');
 function kutTIds(){ const lc=kutLeader(), G=state.guild||(memberGuild()||{}).g; return [lc,...((G&&G.members)||[]).filter(m=>m.real&&m.cid).map(m=>m.cid)].filter((c,i,a)=>c&&a.indexOf(c)===i); }
@@ -7674,7 +7707,7 @@ function kutCard(){ if(!gOnline()) return `<section class="card"><p class="muted
   const L=S.last, run=L&&KUT.runs[lc+'|'+L], lsigs=L&&KUT.sigs[lc+'|'+L]||[], wasIn=lsigs.some(x=>x.char_id===state.cid), claimed=state.kut&&state.kut.s===L, best=KUT.best[lc];
   const dayName=kutDayName, dt=k=>{ const [y,m,d]=k.split('-'); return `${+m}.${+d}.`; }, rd=kutNextDay;
   const bf=best?best.floor:0, MS=[10,50,100,250,500,1000], kj=MS.findIndex(x=>bf<x), k0=kj<0?MS.length:kj, prevM=k0?MS[k0-1]:0, seg=kj<0?1:(k0===0?bf/MS[0]*0:(k0-1+(bf-prevM)/(MS[k0]-prevM))/(MS.length-1)), bi=Math.max(0,Math.floor(bf/10))%DEEP_BOSS.length, tDone=KUT.T&&KUT.T.phase==='done';
-  let h=TC+`<section class="card kut-card ks"><div class="row between"><span class="label">${pic('mat_ejfszilank')}${KUT_N}</span></div><div class="ks-stage"><div class="ks-pit" aria-hidden="true">${[0,1,2,3,4,5].map(i=>`<i style="--i:${i}"></i>`).join('')}</div>
+  let h=TC+`<section class="card kut-card ks"><div class="row between"><span class="label">${pic('mat_ejfszilank')}${KUT_N}</span></div><div class="ks-stage">${KUT_VX}
       <h2>Meddig mertek lemenni?</h2><div class="ks-sub">${KUT_MAX} emelet · minél mélyebbre juttok, annál több forint</div><div class="ks-beast" aria-hidden="true">${portrait(ENEMY_ART['deepb_'+bi])}</div>
       ${tDone?'':`<div class="ks-time">${KUT.T?'<span class="mono">Próba</span>':`<span class="mono" data-until="${S.open?S.start:S.opens}" data-d="1">${fmtDHMS((S.open?S.start:S.opens)-now())}</span>`}<small>${KUT.T?'Próba: jelentkezés nyitva':S.open?`Indulás: ${dayName(rd(S.next))} ${dt(rd(S.next))} ${KUT_HOUR}:00`:`Jelentkezés: ${dayName(S.next)} ${dt(S.next)} ${KUT_OPEN}:00-tól`}</small></div>`}
       <div class="ks-map"><u style="width:${Math.round(100*Math.max(0,Math.min(1,seg)))}%"></u>${MS.map(x=>`<div class="${bf>=x?'on':''}"><i>${x}</i></div>`).join('')}</div>
@@ -7687,9 +7720,9 @@ function kutCard(){ if(!gOnline()) return `<section class="card"><p class="muted
     if(!lsigs.length&&!run) h+=`<p class="muted" style="margin:6px 0 0">Ezen a napon senki nem ereszkedett le.</p>`;
     else if(!run) h+=`<p class="muted" style="margin:6px 0 0">${KUT.err?'Az eredmény most nem érhető el.':'Az eredményt egy jelentkezett tag gépe számolja ki, amikor megnyitja ezt a fület.'}</p>`;
     else {
-      h+=`<div class="ks-floor"><b>${run.floor}.</b><span>emeletig jutott a céh</span></div>
-        <div class="row" style="gap:8px;margin-top:10px;flex-wrap:wrap">${lsigs.length?`<button class="btn" data-act="kutreplay">${ic('fight')}Visszajátszás</button>`:''}
-        ${wasIn?(claimed||(KUT.T&&KUT.T.claimed)?`<span class="note">Átvetted: ${fmt(kutGold(state.level,run.floor))} Ft körül</span>`:`<button class="btn primary" data-act="kutclaim">${ic('coin','ic-gold')}Átveszem · ${fmt(kutGold(state.level,run.floor))} Ft</button>`):`<span class="note">Nem jelentkeztél erre a menetre.</span>`}</div>`; }
+      const P=kutPrize(L);
+      if(wasIn&&!kutSeen(L)&&lsigs.length) h+=`<div class="ks-new"><h3>${HT('A céh leereszkedett!','The guild has descended!')}</h3><p>${HT('Nézd meg a harcot, és kiderül, meddig jutottatok.','Watch the fight to see how deep you got.')}</p><button class="btn primary" data-act="kutreplay">${ic('fight')}${HT('Megnézem a harcot','Watch the fight')}</button></div>`;
+      else h+=`<div class="ks-res">${kutPrizeHtml(P)}</div><div class="row" style="gap:8px;margin-top:12px;flex-wrap:wrap">${wasIn?(P.got?`<span class="note">${HT('A jutalmadat átvetted.','You claimed your reward.')}</span>`:`<button class="btn primary" data-act="kutclaim">${ic('coin','ic-gold')}${HT('Átveszem','Claim')} · ${fmt(P.gold)} Ft</button>`):`<span class="note">${HT('Erre a menetre nem jelentkeztél.','You did not sign up for this run.')}</span>`}${lsigs.length?`<button class="btn" data-act="kutreplay">${ic('fight')}${HT('Visszajátszás','Replay')}</button>`:''}</div>`; }
     h+=`</section>`; }
   h+=`<section class="card"><span class="label">${ic('coin')}Mennyit ér nálad egy menet?</span><div class="ks-pay">${[25,50,100,250].map(f=>`<div><b>${f}.</b>${fmt(kutGold(state.level,f))} Ft</div>`).join('')}</div></section>
   <details class="gw-det" data-w="kutr" ${GW_OPEN.has('kutr')?'open':''}><summary><span class="with-ic">${ic('fight')}Hogyan működik a Kút?</span></summary><p class="note" style="margin:0;padding:0 12px 12px">Szerdán és vasárnap ${KUT_OPEN}:00-tól másnap ${KUT_HOUR}:00-ig lehet jelentkezni, akkor a céh leereszkedik. Az első emeleten 100-as szintű szörny vár, és minden emelettel egy szinttel erősebb. A jelentkezők a legalacsonyabb szintűtől a legerősebbig sorban harcolnak; aki nyer, a megmaradt életével megy tovább. A jutalom a saját szintedhez igazodik, és mindenki megkapja, aki lement.</p><p class="note" style="margin:0;padding:0 12px 12px">${HT('A jelentkezés után is érdemes fejlődni: mindenki azzal a szinttel, felszereléssel és képességekkel harcol, amije induláskor van.','Keep improving after you sign up: everyone fights with the level, gear and skills they have when the descent starts.')}</p></details>`;
@@ -7854,10 +7887,11 @@ function gwNext(){
   const fa=$('#fa'), fb=$('#fb');
   const pv=B.duels[B.k-1]; [[fa,d.a,pv&&pv.a],[fb,d.b,pv&&pv.b]].forEach(([el,f,old])=>{ const w=el.querySelector('.pw'); w.innerHTML=portrait(f.art,frc(f)); w.className='pw'+(f.lord?' ejf-lord':''); if(old!==f){ void w.offsetWidth; w.classList.add('newin'); const i=el.querySelector('.hpin i'); i.style.cssText+=';transition:none!important'; requestAnimationFrame(()=>requestAnimationFrame(()=>{ i.style.transition=''; })); } });
   $('#fna').innerHTML=esc(d.a.name)+lvTxt(d.a); $('#fnb').innerHTML=esc(d.b.name)+lvTxt(d.b); setHp(d.aFrom,d.bFrom);
-  $('#gw-round').textContent=d.b.kutF?`${d.b.kutF}. emelet`:`${B.k+1}. párharc`;
+  $('#gw-round').textContent=d.b.kutF?HT(`${d.b.kutF}. emelet`,`floor ${d.b.kutF}`)+(d.b.kutF>1&&B.mine.some(gwIsMe)?` · ${fmt(kutGold(state.level,d.b.kutF-1))} Ft`:''):`${B.k+1}. párharc`;
   $('#blog').innerHTML=`<div class="muted">${esc(d.a.name)} ${d.aFrom<d.a.hp?`(${Math.round(d.aFrom/d.a.hp*100)}% élettel) `:''}kiáll ${esc(d.b.name)} ellen${d.bFrom<d.b.hp?` (${Math.round(d.bFrom/d.b.hp*100)}% élettel)`:''}.</div>`;
   gwTeams(); gwBtns(); sfx('bell'); B.timer=setTimeout(stepBattle,RM?200:700);
 }
+const kutFast=B=>{ if(!B||!B.guild||B.kut==null) return false; const d=B.duels[B.k]; return !!d&&B.k>0&&d.b.kutF%10!==0&&!(gwIsMe(d.a)&&B.duels[B.k-1].a!==d.a); };
 function gwDuelEnd(quick){
   const B=battle; if(!B||B.ended) return; B.ended=true; clearTimeout(B.timer);
   const d=B.duels[B.k], L=B.res.log[B.res.log.length-1]; if(L) setHp(L.hA,L.hB);
@@ -7867,16 +7901,18 @@ function gwDuelEnd(quick){
   lose.querySelector('.port').classList.add('ko'); lose.querySelector('.pw').insertAdjacentHTML('beforeend','<span class="ko-stamp">K.O.</span>'); win.querySelector('.port').classList.add('win');
   if(quick) return;
   $('#blog').insertAdjacentHTML('beforeend',`<div class="crit">${esc(wf.name)} győzött, ${Math.round(left/wf.hp*100)}% élete maradt.</div>`); $('#blog').scrollTop=1e6;
-  sfx('ko'); gwTeams(); gwBtns(); const k=B.k; B.timer=setTimeout(()=>{ if(battle===B&&B.k===k&&!B.done) gwNext(); },RM?900:1800);
+  sfx('ko'); gwTeams(); gwBtns(); const k=B.k; B.timer=setTimeout(()=>{ if(battle===B&&B.k===k&&!B.done) gwNext(); },RM?900:kutFast(B)?550:1800);
 }
+function kutEndHtml(L){ const P=kutPrize(L); if(!P) return '<button class="btn primary" data-act="closebattle">Tovább</button>'; return `${kutPrizeHtml(P)}${P.mine&&!P.got?`<button class="btn primary" data-act="kutclaimx">${ic('coin','ic-gold')}${HT('Átveszem','Claim')} · ${fmt(P.gold)} Ft</button>`:`${P.mine?`<p class="note" style="margin:0;text-align:center">${HT('A jutalmadat már átvetted.','You have already claimed your reward.')}</p>`:''}<button class="btn primary" data-act="closebattle">Tovább</button>`}`; }
+function kutCount(){ const e=document.querySelector('#bend [data-kg]'); if(!e||RM) return; const n=+e.dataset.kg, t0=performance.now(); (function f(t){ if(!e.isConnected) return; const q=Math.min(1,Math.max(0,(t-t0)/1100)); e.textContent=fmt(Math.round(n*(1-Math.pow(1-q,3))))+' Ft'; if(q<1) requestAnimationFrame(f); })(t0); }
 function gwFinal(){
   const B=battle; if(!B||!B.guild) return; clearTimeout(B.timer);
   if(B.k>=0&&!B.ended) gwDuelEnd(true);
   while(B.k<B.duels.length-1){ const d=B.duels[++B.k]; B.alive[d.win?1:0]--; }
   B.ended=true; B.done=true; $('#gw-w').textContent=B.alive[0]; $('#gw-l').textContent=B.alive[1]; gwTeams();
-  $('#gw-round').textContent='vége';
-  { const b=$('.bf-banner'); if(b&&!RM){ b.className='bf-banner end '+(B.won?'win':'lose'); bfPos(b); b.textContent=B.kut!=null?HT(`${B.kut}. EMELET`,`FLOOR ${B.kut}`):B.won?HT('GYŐZELEM!','VICTORY!'):HT('VERESÉG','DEFEAT'); b.getAnimations().forEach(a=>a.cancel()); b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(2.4) rotate(-6deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'}); } }
-  $('#bend').innerHTML=`<div class="result ${B.won?'win':'lose'}">${B.kut!=null?`Elért mélység: ${B.kut}. emelet`:B.won?'A céh győzött!':'A céh kikapott'}</div><div class="rewards">${B.rw}</div><button class="btn primary" data-act="closebattle">Tovább</button>`;
+  $('#gw-round').textContent='vége'; if(B.kutL) $('.overlay.gwb')?.classList.add('kveg');
+  { const b=$('.bf-banner'); if(b&&!RM){ if(B.kutL){ b.className='bf-banner'; b.textContent=''; } else { b.className='bf-banner end '+(B.won?'win':'lose'); bfPos(b); b.textContent=B.kut!=null?HT(`${B.kut}. EMELET`,`FLOOR ${B.kut}`):B.won?HT('GYŐZELEM!','VICTORY!'):HT('VERESÉG','DEFEAT'); b.getAnimations().forEach(a=>a.cancel()); b.animate([{opacity:0,transform:'translate(-50%,-50%) scale(2.4) rotate(-6deg)'},{opacity:1,transform:'translate(-50%,-50%) scale(1) rotate(-6deg)'}],{duration:420,easing:'cubic-bezier(.3,1.5,.5,1)',fill:'forwards'}); } } }
+  $('#bend').innerHTML=`<div class="result ${B.won?'win':'lose'}">${B.kut!=null?`Elért mélység: ${B.kut}. emelet`:B.won?'A céh győzött!':'A céh kikapott'}</div>${B.kutL?kutEndHtml(B.kutL):`<div class="rewards">${B.rw}</div><button class="btn primary" data-act="closebattle">Tovább</button>`}`; if(B.kutL) kutCount();
   sfx(B.won?'win':'lose'); if(B.won) setTimeout(()=>coinBurst($('#bend .result')),120);
 }
 document.addEventListener('click',e=>{
@@ -8025,6 +8061,7 @@ document.addEventListener('click',e=>{
     case 'gtab': guildTab=el.dataset.t; render(); break;
     case 'kutsign': kutSign(el.dataset.on==='1'); return;
     case 'kutclaim': kutClaim(); return;
+    case 'kutclaimx': if(battle){ clearTimeout(battle.timer); battle=null; } $('#overlay-root').innerHTML=''; kutClaim(); return;
     case 'kutreplay': kutReplay(); return;
     case 'gcand': state.guild.candidates=genCandidates(); save(); render(); break;
     case 'ginvx': inviteCancel(id); return;
