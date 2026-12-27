@@ -5173,7 +5173,7 @@ const CHATB=()=>!!MB.unread&&state.level>=GUILD_UNLOCK&&!(view==='ceh'&&guildTab
 function renderTabs(){
   const t=[['karakter','Karakter'],...(HOME_ON?[['lakas','Albérlet']]:[]),['kocsma','Kocsma'],['bolt','Bolt'],['rang','Ranglétra'],['arena','Aréna'],['kazamata','Kazamata'],['ceh','Céh']];
   const ready = state.active && state.active.endsAt<=now();
-  return `<nav class="tabs"><div class="in">${t.map(([k,l])=>`<button class="tab" data-act="view" data-v="${k}" ${view===k||(k==='karakter'&&view==='ered')?'aria-current="page"':''}>${TAB_ICON[k]}${l}${k==='ceh'&&CHATB()?`<span class="chat-b" title="Új üzenet a céh chatben" aria-label="Új üzenet a céh chatben"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="10.5" r="1.4"/><circle cx="12" cy="10.5" r="1.4"/><circle cx="16" cy="10.5" r="1.4"/></svg></span>`:''}${(k==='kocsma'&&(ready||wheelFreeReady()||tasksClaimable())&&view!=='kocsma')||(k==='karakter'&&view!=='karakter'&&skillOpen()>=0)||(k==='ceh'&&!CHATB()&&view!=='ceh'&&state.level>=GUILD_UNLOCK&&(raidReady()||gwAttention()))||(k==='kazamata'&&view!=='kazamata'&&bossReady())||(k==='bolt'&&state.freeReshop&&view!=='bolt')?'<span class="dot"></span>':''}${k==='bolt'&&view!=='bolt'&&!state.freeReshop&&ejfNew()?'<span class="dot ejf-dot"></span>':''}${(k==='kazamata'&&state.level<DUNGEON_UNLOCK)||(k==='ceh'&&state.level<GUILD_UNLOCK)||(k==='lakas'&&state.level<HOME_LVL())?`<span class="lock-mini">${ic('lock')}</span>`:''}</button>`).join('')}</div></nav>`;
+  return `<nav class="tabs"><div class="in">${t.map(([k,l])=>`<button class="tab" data-act="view" data-v="${k}" ${view===k||(k==='karakter'&&view==='ered')?'aria-current="page"':''}>${TAB_ICON[k]}${l}${k==='ceh'&&CHATB()?`<span class="chat-b" title="Új üzenet a céh chatben" aria-label="Új üzenet a céh chatben"><svg viewBox="0 0 24 24"><path d="M4 4h16a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H11l-5 4v-4H4a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z"/><circle cx="8" cy="10.5" r="1.4"/><circle cx="12" cy="10.5" r="1.4"/><circle cx="16" cy="10.5" r="1.4"/></svg></span>`:''}${(k==='kocsma'&&(ready||wheelFreeReady()||tasksClaimable())&&view!=='kocsma')||(k==='karakter'&&view!=='karakter'&&skillOpen()>=0)||(k==='ceh'&&!CHATB()&&view!=='ceh'&&state.level>=GUILD_UNLOCK&&(raidReady()||gwAttention()||kutAttention()))||(k==='kazamata'&&view!=='kazamata'&&bossReady())||(k==='bolt'&&state.freeReshop&&view!=='bolt')?'<span class="dot"></span>':''}${k==='bolt'&&view!=='bolt'&&!state.freeReshop&&ejfNew()?'<span class="dot ejf-dot"></span>':''}${(k==='kazamata'&&state.level<DUNGEON_UNLOCK)||(k==='ceh'&&state.level<GUILD_UNLOCK)||(k==='lakas'&&state.level<HOME_LVL())?`<span class="lock-mini">${ic('lock')}</span>`:''}</button>`).join('')}</div></nav>`;
 }
 function questCost(q){
   return `<span class="with-ic">${ic('clock','ic-time')}${fmtDur(effDur(q))}${mountRed()?` <s class="muted">${fmtDur(q.dur)}</s>`:''}</span><span class="with-ic">${ic('coffee','ic-coffee')}−${qCost(q)} kávé</span>`;
@@ -7629,9 +7629,9 @@ function kutRun(sess,lc,sigs){ const A=sigs.filter(x=>x.snap&&x.snap.stats).map(
   return {duels,floor,A,D:D.slice(0,Math.min(KUT_MAX,floor+1))}; }
 function kutSum(sess,lc,sigs){ const r=kutRun(sess,lc,sigs), per={}; r.duels.forEach(d=>{ if(d.win) per[d.a.cid]=(per[d.a.cid]||0)+1; });
   return {floor:r.floor,heroes:r.A.map(a=>({cid:a.cid,name:a.name,level:a.level,cls:a.cls,floors:per[a.cid]||0})),n:r.A.length}; }
-function kutAttention(){ try{ if(!kutOn()) return false; const S=kutState(), lc=kutLeader(); if(S.open){ const sg=KUT.sigs[lc+'|'+S.next]; return !!sg&&!sg.some(x=>x.char_id===state.cid); }
+function kutAttention(){ try{ if(!kutOn()) return false; const S=kutState(), lc=kutLeader(); if(S.open){ const sg=KUT.sigs[lc+'|'+S.next]; return !!sg&&!sg.some(x=>x.char_id===state.cid)&&!(typeof memberWait==='function'&&memberWait()>0); }
   const L=S.last, run=L&&KUT.runs[lc+'|'+L], sg=L&&KUT.sigs[lc+'|'+L]; return !!run&&!!sg&&sg.some(x=>x.char_id===state.cid)&&!(state.kut&&state.kut.s===L); }catch(e){ return false; } }
-async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.busy||KUT.T) return; if(!force&&now()-KUT.at<30000) return; KUT.busy=true;
+async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.busy||KUT.T) return; if(!force&&now()-KUT.at<30000) return; KUT.busy=true; const att0=kutAttention();
   try{ const S=kutState(), days=[S.next,S.last].filter(Boolean);
     const [sg,rn,bs]=await Promise.all([SB.from('guild_deep_signups').select('session,char_id,name,level,snap,user_id').eq('leader_ch',lc).in('session',days),
       SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).in('session',days),
@@ -7645,7 +7645,12 @@ async function kutFetch(force){ const lc=kutLeader(); if(!lc||!gOnline()||KUT.bu
       const res=kutSum(L,lc,sigs); const ins=await SB.from('guild_deep_runs').insert({session:L,leader_ch:lc,floor:res.floor,result:res}).select('session,floor,result').maybeSingle();
       if(ins.data) KUT.runs[lc+'|'+L]=ins.data; else { const r2=await SB.from('guild_deep_runs').select('session,floor,result').eq('leader_ch',lc).eq('session',L).maybeSingle(); if(r2.data) KUT.runs[lc+'|'+L]=r2.data; else delete KUT.comp[lc+'|'+L]; }
       if(KUT.runs[lc+'|'+L]&&(!KUT.best[lc]||KUT.runs[lc+'|'+L].floor>KUT.best[lc].floor)) KUT.best[lc]={session:L,floor:KUT.runs[lc+'|'+L].floor}; }
-  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(view==='ceh'&&guildTab==='kut'&&!battle) softRender(); kutTry(); } }
+  }catch(e){ console.warn('kut',e); KUT.err=String(e.message||e); KUT.at=now(); } finally{ KUT.busy=false; if(!battle&&((view==='ceh'&&guildTab==='kut')||kutAttention()!==att0)) softRender(); kutDot(); kutTry(); } }
+// az alsó sávot a softRender nem rajzolja újra, ezért ott külön tesszük ki a pöttyöt
+function kutDot(){ const b=document.querySelector('nav.tabs [data-v=ceh]'); if(b&&view!=='ceh'&&state&&state.level>=GUILD_UNLOCK&&kutAttention()&&!b.querySelector('.dot,.chat-b')) b.insertAdjacentHTML('beforeend','<span class="dot"></span>'); }
+// a pötty miatt a céhen kívül is frissítjük: belépéskor, a jelentkezés nyitásakor és zárásakor, különben 5 percenként
+function kutPoll(){ try{ if(!state||document.hidden||battle||KUT.T||!kutOn()) return; const S=kutState(), sig=state.cid+kutLeader()+S.next+S.open; if(KUT.sg!==sig||now()-KUT.at>3e5){ const fr=KUT.sg!==sig; KUT.sg=sig; if(fr) KUT.at=0; kutFetch(); } }catch(e){} }
+setInterval(kutPoll,5000);
 // a jelentkezés után is a leszálláskori erő számít: minden mentés után frissítjük a jelentkezéshez tartozó harci adatokat (aki nem jelentkezett, annál nem módosít semmit)
 const KS={t:0,at:0,sig:'',none:'',busy:false};
 const kutSnapSig=(sess,me)=>sess+'|'+JSON.stringify([me.level,me.name,me.hp,me.armor,me.wMin,me.wMax,me.stats,me.fx,!!me.ward]);
