@@ -8013,7 +8013,7 @@ document.addEventListener('click',e=>{
     case 'repblock': if(REPORT){ REPORT.block=!REPORT.block; renderReport(); } return;
     case 'repsend': sendReport(); return;
     case 'blockp': { setBlocked(el.dataset.c,el.dataset.n,el.dataset.on==='1'); if(INSPECT&&$('.ins-card')) renderInspect(); else if(MAIL&&MAIL.tab==='thread'&&$('.mail-card')) renderMail(); if(view==='ceh') refreshChat(); } return;
-    case 'raidhit': raidAttack(el.dataset.pog); return;
+    case 'raidhit': raidAttackFresh(el.dataset.pog); return;
     case 'raidclaim': raidClaim(); return;
     case 'viewguild': openGuildView(el.dataset.id); return;
     case 'openskills': openSkills(); return;
@@ -8613,23 +8613,27 @@ function installCard(){
   return `<details class="card install-card"><summary><img src="icon-192.png" alt="" width="48" height="48"><div><b>Telepítsd appként</b><div class="note">Koppints ide, és megmutatom, hogyan.</div></div></summary><ol class="note"><li>Androidon nyisd meg <b>Chrome</b>-ban.</li><li>Koppints a jobb felső <b>⋮</b> menüre.</li><li>Válaszd az <b>Alkalmazás telepítése</b> vagy <b>Hozzáadás a kezdőképernyőhöz</b> pontot.</li></ol></details>`;
 }
 /* ---------- city boss: every hit lands in world_boss_hits, the board is summed here ---------- */
-const BB={wk:null,rows:[],at:0,busy:false};
+/* a szerver egy kérésre legfeljebb 1000 sort ad: a csapásokat lapozva töltjük le, utána csak az újakat kérjük (kis átfedéssel), időnként pedig mindent újra */
+async function hitPull(B,table,cols,col,val){ let S=B.st; if(!S||S.val!==val||now()-S.full>600e3) S={val,full:now(),map:new Map(),last:0}; const got=[]; let from=S.last?Math.max(0,S.last-200):0;
+  for(let k=0;k<200;k++){ const {data,error}=await SB.from(table).select(cols).eq(col,val).gt('id',from).order('id',{ascending:true}).limit(1000); if(error){ console.warn(error); return null; } got.push(...(data||[])); if(!data||data.length<1000) break; from=data[data.length-1].id; }
+  for(const h of got){ S.map.set(h.id,h); if(h.id>S.last) S.last=h.id; } B.st=S; return [...S.map.values()].sort((a,b)=>a.id-b.id); }
+const BB={wk:null,rows:[],at:0,busy:false,pend:0};
 async function loadBoss(){ if(!SB||!ONLINE.user||!state||BB.busy) return; BB.busy=true;
-  try{ const wk=weekKey(); const {data,error}=await SB.from('world_boss_hits').select('id,char_id,name,cls,level,dmg').eq('week',wk).order('id',{ascending:true}).limit(20000); BB.at=now(); if(error){ console.warn(error); return; }
+  try{ const wk=weekKey(); const data=await hitPull(BB,'world_boss_hits','id,char_id,name,cls,level,dmg','week',wk); BB.at=now(); if(!data) return;
     const m={}; let tot=0, mx=BOSS_HP_BASE; for(const h of data){ let r=m[h.char_id]; if(!r){ r=m[h.char_id]={key:'p-'+h.char_id,cid:h.char_id,name:h.name,cls:h.cls,level:h.level,dmg:0}; if(mx-tot>mx*.5) mx+=bossAdd(wk,h.level,h.dmg); } r.dmg+=h.dmg; tot+=h.dmg; r.level=Math.max(r.level,h.level); }
     BB.rows=Object.values(m); BB.max=mx; BB.wk=wk; if(view==='kazamata'&&kazTab==='boss'&&!battle) render(); }
   finally{ BB.busy=false; } }
 function bossBoard(){ const wk=weekKey(); if(BB.wk!==wk||now()-BB.at>20000) setTimeout(loadBoss,0);
-  const rows=(BB.wk===wk?BB.rows:[]).map(r=>({...r,me:r.cid===state.cid})), local=(state.bossDmg&&state.bossDmg[wk])||0, mine=rows.find(r=>r.me);
-  if(mine) mine.dmg=Math.max(mine.dmg,local); else if(local) rows.push({key:'me',cid:state.cid,name:state.name,cls:state.cls,level:state.level,dmg:local,me:true});
+  const rows=(BB.wk===wk?BB.rows:[]).map(r=>({...r,me:r.cid===state.cid})), local=BB.wk===wk?BB.pend:(state.bossDmg&&state.bossDmg[wk])||0, mine=rows.find(r=>r.me);
+  if(mine) mine.dmg+=BB.pend; else if(local) rows.push({key:'me',cid:state.cid,name:state.name,cls:state.cls,level:state.level,dmg:local,me:true});
   return bossBoardOf(rows,BB.wk===wk&&BB.max?BB.max:null); }
 async function bossAttackFresh(pay){ if(SB&&ONLINE.user){ if(BB.busy){ for(let i=0;i<20&&BB.busy;i++) await new Promise(r=>setTimeout(r,150)); } BB.at=0; await loadBoss(); if(bossBoard().dead){ toast(HT('A főgonoszt közben legyőzték!','The boss has just been defeated!')); render(); return; } } bossAttack(pay); }
-async function recordBossHit(dealt){ const wk=weekKey(); state.bossDmg=state.bossDmg||{}; state.bossDmg[wk]=(state.bossDmg[wk]||0)+dealt; save(); if(!ONLINE.user) return;
+async function recordBossHit(dealt){ const wk=weekKey(); state.bossDmg=state.bossDmg||{}; state.bossDmg[wk]=(state.bossDmg[wk]||0)+dealt; save(); if(!ONLINE.user) return; BB.pend+=dealt;
   await flushCloud();
   const {error}=await SB.from('world_boss_hits').insert({week:wk,char_id:state.cid,user_id:ONLINE.user.id,name:state.name,cls:state.cls,level:state.level,dmg:dealt});
   if(error&&/legyőzve/i.test(error.message||'')){ state.bossDmg[wk]=Math.max(0,state.bossDmg[wk]-dealt); save(); toast(HT('Valaki megelőzött: a főgonoszt közben legyőzték!','Someone beat you to it: the boss has been defeated!')); }
   else if(error){ console.warn(error); toast(/relation|does not exist|schema cache|world_boss/i.test(error.message||'')?'A városi főgonoszhoz frissíteni kell az adatbázist (world_boss_hits tábla).':srvMsg(error,'A sebzést most nem sikerült elküldeni.')); }
-  BB.at=0; loadBoss(); }
+  for(let i=0;i<30&&BB.busy;i++) await new Promise(r=>setTimeout(r,100)); BB.at=0; BB.pend=Math.max(0,BB.pend-dealt); await loadBoss(); if(view==='kazamata'&&kazTab==='boss'&&!battle) render(); }
 /* ---------- mailbox, friends and guild chat on the server: messages table ---------- */
 const MB={items:[],sent:[],at:0,busy:false,gc:[],gcAt:0,gcCh:null,gcSig:'',seenIds:null};
 function msgErr(error){ console.warn(error); if(/blocked|letilt/i.test(error.message||'')){ toast(HT('Ez a játékos nem fogad tőled üzenetet.','This player is not accepting messages from you.')); MB.errShown=now(); return; } toast(/relation|does not exist|schema cache|messages/i.test(error.message||'')?'Az üzenetekhez frissíteni kell az adatbázist (messages tábla).':/row-level|policy|permission/i.test(error.message||'')?'Nem sikerült elküldeni: lépj ki és be újra, hogy a hősöd mentése frissüljön.':'Nem sikerült elküldeni: '+(error.message||'hálózati hiba')+'.'); MB.errShown=now(); }
@@ -8697,23 +8701,26 @@ async function gcPeek(){ const ch=guildChannel(); if(!SB||!ONLINE.user||!state||
 function gcMarkSeen(){ if(!state||!(view==='ceh'&&guildTab==='chat')||!MB.gc.length) return; const mx=Math.max(...MB.gc.map(m=>m.id||0)); if(mx>(state.gcSeen||0)){ state.gcSeen=mx; save(); } if(MB.unread){ MB.unread=false; } }
 setInterval(gcPeek,30000); setTimeout(gcPeek,6000); document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') setTimeout(gcPeek,500); });
 /* ---------- guild raid on the server: guild_raid_hits table ---------- */
-const RB={ch:null,rows:[],at:0,busy:false};
+const RB={ch:null,rows:[],at:0,busy:false,pend:0,bots:0};
 async function loadRaid(ch){ if(!SB||!ONLINE.user||!ch||RB.busy) return; RB.busy=true;
-  try{ const {data,error}=await SB.from('guild_raid_hits').select('char_id,name,cls,dmg').eq('channel',ch).limit(20000); RB.at=now(); if(error){ console.warn(error); return; }
+  try{ const [data,bt]=await Promise.all([hitPull(RB,'guild_raid_hits','id,char_id,name,cls,dmg','channel',ch),SB.from('characters').select('b:data->guild->raid->bots').eq('id',ch).maybeSingle()]); RB.at=now(); if(!data) return;
     const m={}; for(const h of data){ const r=m[h.char_id]||(m[h.char_id]={key:h.char_id,name:h.name,cls:h.cls,dmg:0}); r.dmg+=h.dmg; r.name=h.name; }
-    const sig=JSON.stringify(m); RB.ch=ch; const changed=sig!==RB.sig; RB.sig=sig; RB.rows=Object.values(m);
+    const bots=bt&&!bt.error&&bt.data?Number(bt.data.b)||0:RB.ch===ch?RB.bots:null; const sig=JSON.stringify([m,bots]); RB.ch=ch; RB.bots=bots; const changed=sig!==RB.sig; RB.sig=sig; RB.rows=Object.values(m);
     if(changed&&view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) softRender(); }
   finally{ RB.busy=false; } }
 function raidRows(){ const ch=guildChannel(); if(!ch) return []; if(RB.ch!==ch||now()-RB.at>20000) setTimeout(()=>loadRaid(ch),0);
-  const rows=(RB.ch===ch?RB.rows:[]).map(r=>({...r,me:r.key===state.cid})), mine=(state.raidLocal||{})[ch]||0, me=rows.find(r=>r.me);
-  if(me) me.dmg=Math.max(me.dmg,mine); else if(mine) rows.push({key:state.cid,name:state.name,cls:state.cls,dmg:mine,me:true});
-  const L=raidLeader(), bots=L&&L.guild&&L.guild.raid&&L.guild.raid.bots; if(bots) rows.push({key:'bots',name:'Céhtársak',cls:'kidobo',dmg:bots,bots:true});
+  const rows=(RB.ch===ch?RB.rows:[]).map(r=>({...r,me:r.key===state.cid})), mine=RB.ch===ch&&ONLINE.user?RB.pend:(state.raidLocal||{})[ch]||0, me=rows.find(r=>r.me);
+  if(me) me.dmg+=RB.pend; else if(mine) rows.push({key:state.cid,name:state.name,cls:state.cls,dmg:mine,me:true});
+  const L=raidLeader(), bots=ch!==state.cid&&RB.ch===ch&&RB.bots!=null?RB.bots:L&&L.guild&&L.guild.raid&&L.guild.raid.bots; if(bots) rows.push({key:'bots',name:'Céhtársak',cls:'kidobo',dmg:bots,bots:true});
   return rows; }
-async function recordRaidHit(dealt){ const ch=guildChannel(); if(!ch) return; state.raidLocal=state.raidLocal||{}; state.raidLocal[ch]=(state.raidLocal[ch]||0)+dealt; save(); if(!ONLINE.user) return;
+async function recordRaidHit(dealt){ const ch=guildChannel(); if(!ch) return; state.raidLocal=state.raidLocal||{}; state.raidLocal[ch]=(state.raidLocal[ch]||0)+dealt; save(); if(!ONLINE.user) return; RB.pend+=dealt;
   await flushCloud();
   const {error}=await SB.from('guild_raid_hits').insert({channel:ch,char_id:state.cid,user_id:ONLINE.user.id,name:state.name,cls:state.cls,dmg:dealt});
   if(error){ console.warn(error); toast(/relation|does not exist|schema cache|guild_raid/i.test(error.message||'')?'A céhes főgonoszhoz frissíteni kell az adatbázist (guild_raid_hits tábla).':srvMsg(error,'A sebzést most nem sikerült elküldeni.')); }
-  RB.at=0; loadRaid(ch); }
+  for(let i=0;i<30&&RB.busy;i++) await new Promise(r=>setTimeout(r,100)); RB.at=0; RB.pend=Math.max(0,RB.pend-dealt); RAID_KC.at=0; await loadRaid(ch); if(view==='ceh'&&!battle&&!document.activeElement?.matches('input,textarea')) softRender(); }
+// csapás előtt friss állás kell, nyitott lapon pedig 15 másodpercenként frissül, hogy mindenki ugyanazt az életerőt lássa
+async function raidAttackFresh(pay){ if(RB.hit) return; RB.hit=true; try{ const ch=guildChannel(); if(SB&&ONLINE.user&&ch){ for(let i=0;i<20&&RB.busy;i++) await new Promise(r=>setTimeout(r,150)); await loadRaid(ch); if(battle||guildChannel()!==ch) return; } raidAttack(pay); } finally{ RB.hit=false; } }
+setInterval(()=>{ if(state&&ONLINE.user&&!battle&&view==='ceh'&&guildTab==='boss'&&document.visibilityState==='visible') loadRaid(guildChannel()); },15000);
 /* ---------- unique hero names: the server allows each name once (case does not matter) ---------- */
 const isNameClash=e=>/characters_name_lower_key/.test((e&&(e.message||e.details))||'');
 async function nameFree(n){ try{ const pat=String(n).trim().replace(/[\\%_]/g,m=>'\\'+m); const {data,error}=await SB.from('characters').select('id').ilike('name',pat).limit(1); if(error) return null; return !(data&&data.length); }catch(e){ return null; } }
